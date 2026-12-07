@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="620" viewBox="0 0 1240 620">
+<defs>
+  <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#FFFFFF"/>
+    <stop offset="100%" stop-color="#F8FAFC"/>
+  </linearGradient>
+</defs>
+<rect width="1240" height="620" fill="url(#bg2)" rx="16"/>
+<text x="48" y="52" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="26" font-weight="700" fill="#0F172A">精琢 V1.0 · 六大领域能力画像 &amp; 纯未见同源双分支覆盖</text>
+<text x="48" y="80" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="14" fill="#475569">同八字可能走向同源的另一种人生：在 80 题纯未见盲测中，非锁年综合断事 Top-1 达 55.6% / Top-2 达 82.2%</text>
+<rect x="44" y="104" width="668" height="476" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.3"/>
+<text x="68" y="138" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#0F172A">左图：六届 240 题六大领域命中率（深色 Top-1 / 浅色 Top-2）</text>
+<line x1="322.75" y1="158" x2="322.75" y2="544" stroke="#DC2626" stroke-width="1.3" stroke-dasharray="5,4" opacity="0.65"/>
+<text x="322.75" y="562" text-anchor="middle" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#DC2626">随机 25%</text>
+<line x1="421.5" y1="158" x2="421.5" y2="544" stroke="#64748B" stroke-width="1.3" stroke-dasharray="5,4" opacity="0.65"/>
+<text x="421.5" y="562" text-anchor="middle" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#64748B">随机 50%</text>
+<text x="210" y="188" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#1E293B">健康 / 疾病 / 意外</text>
+<text x="210" y="205" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#64748B">n=12</text>
+<rect x="224" y="175" width="329.035" height="28" rx="6" fill="#BFDBFE"/>
+<rect x="224" y="175" width="263.465" height="28" rx="6" fill="#2563EB"/>
+<text x="479.465" y="194" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">66.7%</text>
+<text x="561.0350000000001" y="194" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#334155">Top-2 83.3%</text>
+<text x="210" y="250" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#1E293B">出身 / 学历 / 家庭</text>
+<text x="210" y="267" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#64748B">n=35</text>
+<rect x="224" y="237" width="338.515" height="28" rx="6" fill="#BFDBFE"/>
+<rect x="224" y="237" width="237.0" height="28" rx="6" fill="#2563EB"/>
+<text x="453.0" y="256" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">60.0%</text>
+<text x="570.515" y="256" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#334155">Top-2 85.7%</text>
+<text x="210" y="312" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#1E293B">性格 / 外表 / 仪表</text>
+<text x="210" y="329" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#64748B">n=20</text>
+<rect x="224" y="299" width="316.0" height="28" rx="6" fill="#BFDBFE"/>
+<rect x="224" y="299" width="237.0" height="28" rx="6" fill="#2563EB"/>
+<text x="453.0" y="318" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">60.0%</text>
+<text x="548.0" y="318" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#334155">Top-2 80.0%</text>
+<text x="210" y="374" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#1E293B">婚姻 / 婚恋 / 子女</text>
+<text x="210" y="391" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#64748B">n=45</text>
+<rect x="224" y="361" width="272.15500000000003" height="28" rx="6" fill="#BFDBFE"/>
+<rect x="224" y="361" width="201.845" height="28" rx="6" fill="#2563EB"/>
+<text x="417.845" y="380" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">51.1%</text>
+<text x="504.15500000000003" y="380" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#334155">Top-2 68.9%</text>
+<text x="210" y="436" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#1E293B">事业 / 职业 / 财富</text>
+<text x="210" y="453" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#64748B">n=49</text>
+<rect x="224" y="423" width="265.835" height="28" rx="6" fill="#BFDBFE"/>
+<rect x="224" y="423" width="185.255" height="28" rx="6" fill="#2563EB"/>
+<text x="401.255" y="442" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">46.9%</text>
+<text x="497.835" y="442" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#334155">Top-2 67.3%</text>
+<rect x="58" y="472" width="640" height="54" rx="8" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+<text x="210" y="498" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#991B1B">精准锁年 / 流年大事</text>
+<text x="210" y="515" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="11.5" fill="#64748B">n=79</text>
+<rect x="224" y="485" width="235.025" height="28" rx="6" fill="#FCA5A5"/>
+<rect x="224" y="485" width="129.955" height="28" rx="6" fill="#DC2626"/>
+<text x="345.95500000000004" y="504" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">32.9%</text>
+<text x="467.025" y="504" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#991B1B">Top-2 59.5%</text>
+<rect x="732" y="104" width="464" height="476" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.3"/>
+<text x="756" y="138" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="700" fill="#0F172A">右图：2023+2024 纯未见 80 题核心拆解</text>
+<text x="756" y="172" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#334155">① 综合断事 vs 单年精准锁年（80 题纯未见）</text>
+<text x="756" y="200" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#1E293B">非锁年综合断事（出身/婚恋/事业/健康, n=45）</text>
+<rect x="756" y="208" width="344" height="24" rx="5" fill="#F1F5F9"/>
+<rect x="756" y="208" width="282.768" height="24" rx="5" fill="#99F6E4"/>
+<rect x="756" y="208" width="191.264" height="24" rx="5" fill="#0D9488"/>
+<text x="941.264" y="225" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">55.6%</text>
+<text x="1108" y="225" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#334155">T2 82.2%</text>
+<text x="756" y="266" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#1E293B">单年精准锁年（四年份选一, n=35）</text>
+<rect x="756" y="274" width="344" height="24" rx="5" fill="#F1F5F9"/>
+<rect x="756" y="274" width="216.37599999999998" height="24" rx="5" fill="#FECACA"/>
+<rect x="756" y="274" width="98.384" height="24" rx="5" fill="#DC2626"/>
+<text x="848.384" y="291" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">28.6%</text>
+<text x="1108" y="291" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#334155">T2 62.9%</text>
+<text x="756" y="346" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#334155">② 同八字双分支覆盖率（80 题纯未见实测）</text>
+<text x="756" y="374" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#1E293B">单选 Top-1 命中（vs 随机 25%）</text>
+<rect x="756" y="382" width="344" height="22" rx="5" fill="#F1F5F9"/>
+<rect x="756" y="382" width="150.672" height="22" rx="5" fill="#EA580C"/>
+<text x="898.672" y="398" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">43.8%</text>
+<text x="1108" y="398" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#475569">35/80</text>
+<text x="756" y="428" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#1E293B">严格同源 Top-2（人工剔除反向/跨多年）</text>
+<rect x="756" y="436" width="344" height="22" rx="5" fill="#F1F5F9"/>
+<rect x="756" y="436" width="206.4" height="22" rx="5" fill="#0F766E"/>
+<text x="954.4" y="452" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">60.0%</text>
+<text x="1108" y="452" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#475569">48/80</text>
+<text x="756" y="482" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#1E293B">宽口径 Raw Top-2（vs 随机 50%）</text>
+<rect x="756" y="490" width="344" height="22" rx="5" fill="#F1F5F9"/>
+<rect x="756" y="490" width="253.872" height="22" rx="5" fill="#2563EB"/>
+<text x="1001.8720000000001" y="506" text-anchor="end" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">73.8%</text>
+<text x="1108" y="506" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#475569">59/80</text>
+<rect x="756" y="528" width="416" height="36" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+<text x="770" y="551" font-family="'PingFang SC', 'Hiragino Sans GB', 'SF Pro Display', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#92400E">后续更新：持续打磨单年锁年窗口与双盘融合精度</text>
+</svg>

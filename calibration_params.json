@@ -1,0 +1,59 @@
+{
+  "version": "v5.3-oof-calibrated",
+  "trained_on": "Tiekoulu_TRAIN (N=570, issue<=1356, non-163; ZERO contest data)",
+  "validated_on": "Tiekoulu_HOLDOUT (N=341, issue>1356 or brand-new 163)",
+  "domains": {
+    "xiaokang_floor": {
+      "method": "platt",
+      "a": 0.4179,
+      "b": 0.3006,
+      "sample_n": 451,
+      "train_base_rate": 0.6053,
+      "holdout_ece": 0.1028,
+      "holdout_brier": 0.2585
+    },
+    "career_employed": {
+      "method": "isotonic",
+      "points": [
+        [
+          -0.675,
+          0.3833
+        ],
+        [
+          -0.135,
+          0.4063
+        ],
+        [
+          0.23,
+          0.456
+        ],
+        [
+          0.655,
+          0.5714
+        ]
+      ],
+      "sample_n": 534,
+      "train_base_rate": 0.427,
+      "holdout_ece": 0.05,
+      "holdout_brier": 0.2385
+    },
+    "edu_bachelor_plus": {
+      "method": "platt",
+      "a": 0.4321,
+      "b": 0.0148,
+      "sample_n": 567,
+      "train_base_rate": 0.4974,
+      "holdout_ece": 0.0165,
+      "holdout_brier": 0.2485
+    },
+    "marriage_instability": {
+      "method": "platt",
+      "a": 0.7052,
+      "b": -0.43,
+      "sample_n": 464,
+      "train_base_rate": 0.4224,
+      "holdout_ece": 0.0207,
+      "holdout_brier": 0.245
+    }
+  }
+}

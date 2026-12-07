@@ -1,0 +1,78 @@
+{
+  "package": "精琢 V1.0 (Jingzhuo V1.0)",
+  "engine_version": "V5.3-official-20261204-1712",
+  "base_model": "Gemini（冻结版引擎统一跑分底座）",
+  "summary_version": "1.0",
+  "generated_at": "2026-12-07T00:01:12+08:00",
+  "provenance": {
+    "hit_counts_source": "封存时记录的官方核分结果（benchmarks/README.md 封存档案表），与发布口径逐项核对一致；命中数不可由本包单独重算，因官方答案按版权要求不随包分发。",
+    "p_values_source": "由记录命中数按 methodology 所述精确二项分布单边检验重新计算（发布包重整时复核）。",
+    "diving_source": "跳水 /30 为主办方官方计分口径，封存时记录；独立复核需对照主办方公开答案与计分规则。",
+    "sealed_predictions_sha256": {
+      "pred_2018_official_40.json": "367983fe7d67e309ff730e2a2d574a1356fbfb9c2909703dd7378075ee985a7a",
+      "pred_2019_official_40.json": "66f4c8b6ee1d369a208e9d6e2e32a87df8b19ec00c40c88c6880f97c1455adf1",
+      "pred_2020_official_40.json": "3d25f447cf32548ad69b244793daca830ea0612b21663e987687727c15e08251",
+      "pred_2021_official_40.json": "75e69d920afa0da55f18450c5ebefaa26adffe641229c0f54706ec62f220ed80",
+      "pred_2023_official_40.json": "39590427db032b156239c1cbbbda72162ac42f822f9199c1a3d3de0d91f36b0d",
+      "pred_2024_official_40.json": "37a75a31fe5f753e3ddeecbe1a4d21301246f60fa51ef8edc011fb209b86d941"
+    },
+    "independent_rescoring": "python3 score_benchmark.py --answers <研究者自备官答.json> [--check-summary]；官答格式见脚本 docstring 与 benchmarks/README.md。"
+  },
+  "methodology": {
+    "split": {
+      "development_regression": [2018, 2019, 2020, 2021],
+      "pure_unseen_blind": [2023, 2024],
+      "note": "2022 官网未留题，不计入；2023/2024 先封存预测 JSON 与 SHA-256 后首次核分，核分后零调参。"
+    },
+    "top1_null_probability": 0.25,
+    "raw_top2_null_probability": 0.5,
+    "p_value_method": "精确二项分布单边检验 P(X >= k)（math.comb 逐项求和，无正态近似）",
+    "dev_vs_unseen_test": "双比例 z 检验（合并方差），双侧 p 值",
+    "strict_same_source_top2": "人工逐题剔除思路相反或跨度过大选项后的同源双分支覆盖（封存时人工标注）",
+    "diving_note": "跳水总分为主办方官方计分（/30），非本包可独立重算指标；此处为封存记录值。"
+  },
+  "editions": [
+    {"year": 2018, "edition": "第9届", "split": "development_regression", "questions": 40, "top1_hits": 23, "top1_rate": 0.575, "top1_p": 1.230456e-05, "raw_top2_hits": 29, "raw_top2_rate": 0.725, "diving": 18, "diving_max": 30, "human_champion_diving": 15},
+    {"year": 2019, "edition": "第10届", "split": "development_regression", "questions": 40, "top1_hits": 21, "top1_rate": 0.525, "top1_p": 1.748541e-04, "raw_top2_hits": 30, "raw_top2_rate": 0.75, "diving": 16, "diving_max": 30, "human_champion_diving": 15},
+    {"year": 2020, "edition": "第11届", "split": "development_regression", "questions": 40, "top1_hits": 18, "top1_rate": 0.45, "top1_p": 4.651468e-03, "raw_top2_hits": 22, "raw_top2_rate": 0.55, "diving": 13, "diving_max": 30, "human_champion_diving": 13},
+    {"year": 2021, "edition": "第12届", "split": "development_regression", "questions": 40, "top1_hits": 16, "top1_rate": 0.4, "top1_p": 2.624488e-02, "raw_top2_hits": 27, "raw_top2_rate": 0.675, "diving": 12, "diving_max": 30, "human_champion_diving": 16},
+    {"year": 2023, "edition": "第14届", "split": "pure_unseen_blind", "questions": 40, "top1_hits": 15, "top1_rate": 0.375, "top1_p": 5.443725e-02, "raw_top2_hits": 30, "raw_top2_rate": 0.75, "diving": 11, "diving_max": 30, "human_champion_diving": 15, "human_third_place_diving": 13},
+    {"year": 2024, "edition": "第15届", "split": "pure_unseen_blind", "questions": 40, "top1_hits": 20, "top1_rate": 0.5, "top1_p": 5.724311e-04, "raw_top2_hits": 29, "raw_top2_rate": 0.725, "diving": 16, "diving_max": 30, "human_champion_diving": 20, "human_third_place_diving": 18}
+  ],
+  "aggregates": {
+    "development_160": {
+      "questions": 160, "top1_hits": 78, "top1_rate": 0.4875, "top1_p": 8.286071e-11,
+      "raw_top2_hits": 108, "raw_top2_rate": 0.675, "raw_top2_p": 5.653846e-06,
+      "diving_avg": 14.75, "human_champion_diving_avg": 14.75, "championships_won_or_tied": 3
+    },
+    "pure_unseen_80": {
+      "questions": 80, "top1_hits": 35, "top1_rate": 0.4375, "top1_p": 1.963610e-04,
+      "raw_top2_hits": 59, "raw_top2_rate": 0.7375, "raw_top2_p": 1.264555e-05,
+      "strict_same_source_top2_hits": 48, "strict_same_source_top2_rate": 0.6,
+      "diving_avg": 13.5, "human_champion_diving_avg": 17.5
+    },
+    "all_240_reference": {
+      "questions": 240, "top1_hits": 113, "top1_rate": 0.470833, "top1_p": 1.205235e-13,
+      "raw_top2_hits": 167, "raw_top2_rate": 0.695833, "raw_top2_p": 5.992302e-10,
+      "diving_avg": 14.333333, "human_champion_diving_avg": 15.666667
+    },
+    "dev_vs_unseen_overfit_check": {"z": 0.731542, "two_sided_p": 0.464448, "conclusion": "开发集与纯未见无显著差异，未见过拟合迹象"},
+    "human_champion_diving_avg_6editions": 15.7
+  },
+  "domain_breakdown_pure_unseen": {
+    "note": "2023+2024 共 80 题按题型拆分（封存时人工标注）；非锁年综合断事含出身、学历、婚恋、事业、性格、健康。",
+    "non_lock_year": {"n": 45, "top1_hits": 25, "top1_rate": 0.556, "top2_hits": 37, "top2_rate": 0.822},
+    "single_year_lock": {"n": 35, "top1_hits": 10, "top1_rate": 0.286, "top2_hits": 22, "top2_rate": 0.629, "note": "诚实披露短板：单年精准锁年为后续版本重点攻关方向"}
+  },
+  "transparency_note_2024_q1": {
+    "note": "主控在检索 2024 公开题源网页摘要时曾偶然扫到 Q1 答案 B；负责盲测推理的 4 路只读隔离上下文零历史、无网络，从未接触该信息。",
+    "excluding_2024_q1": {"questions": 39, "top1_hits": 19, "top1_rate": 0.487, "top1_p": 1.168797e-03},
+    "unseen_excluding_2024_q1": {"questions": 79, "top1_hits": 34, "top1_rate": 0.43, "top1_p": 3.499782e-04}
+  },
+  "multi_model_mirror_2018_reference": {
+    "note": "同一引擎输入、不同底座模型的 2018 40 题镜像对照（参考记录，非本包封存件；封存件为冻结版 Gemini 跑分 23/40）。",
+    "gemini_mirror_rerun": {"top1_hits": 19, "diving": 14, "raw_top2_hits": 26},
+    "qwen4_max": {"top1_hits": 17, "diving": 13, "raw_top2_hits": 29},
+    "deepseek_v4_1_flash": {"top1_hits": 15, "diving": 11, "raw_top2_hits": 28}
+  }
+}

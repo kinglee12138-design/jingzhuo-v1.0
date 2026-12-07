@@ -1,0 +1,13 @@
+{
+  "schema": "v52.candidate.1",
+  "note": "灵感候选池：老板或模型的新象法假设先放这里；未经验证前绝不进硬分。每条应有 source/假设/预期/验证状态。",
+  "candidates": [],
+  "_example": {
+    "id": "CAND-0001",
+    "source": "老板口述 / 某盘",
+    "hypothesis": "某两星同宫+流年动某宫 -> 某事件",
+    "expected_signal": "O/E 方向与预期",
+    "verify_status": "unverified | discovery_pass | holdout_pass | rejected",
+    "notes": "验证方法、样本、结论"
+  }
+}

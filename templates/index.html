@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>精琢 V1.0 · 八字与紫微天地人三盘 — 莫奈印象派命理画卷</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=15">
+</head>
+<body>
+  <!-- 莫奈《睡莲》印象派动态水光画布背景 -->
+  <canvas id="monet-pond-canvas" aria-hidden="true"></canvas>
+  <div class="canvas-wash-overlay" aria-hidden="true"></div>
+  <div class="canvas-grain-overlay" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <!-- 顶部画卷题首 -->
+    <header class="masthead">
+      <div class="masthead-brand">
+        <div class="lily-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="32" cy="46" rx="24" ry="8" fill="#7aa695" fill-opacity="0.32"/>
+            <path d="M32 45 C24 41, 14 34, 14 25 C21 27, 27 33, 32 45Z" fill="#e9b8c2" fill-opacity="0.72"/>
+            <path d="M32 45 C40 41, 50 34, 50 25 C43 27, 37 33, 32 45Z" fill="#e9b8c2" fill-opacity="0.72"/>
+            <path d="M32 45 C24 37, 21 24, 24 15 C29 21, 31 32, 32 45Z" fill="#f5d5dc" fill-opacity="0.88"/>
+            <path d="M32 45 C40 37, 43 24, 40 15 C35 21, 33 32, 32 45Z" fill="#f5d5dc" fill-opacity="0.88"/>
+            <path d="M32 44 C28 33, 28 21, 32 11 C36 21, 36 33, 32 44Z" fill="#fffaf3" fill-opacity="0.95"/>
+            <circle cx="32" cy="36" r="3.4" fill="#e5be6d"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="masthead-title">精琢 V1.0 <span class="title-dot">·</span> 命理画卷</h1>
+          <p class="masthead-subtitle">
+            <span class="french-tag">Nymphéas</span>
+            <span>吉维尼莲池印象派排盘 · 6tail/lunar-python &amp; SylarLong/iztro</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <button type="button" class="ghost-pill pill-ai-jump" id="btnJumpAi" title="直达 Qwen AI 八字紫微合参解盘">
+          <span>AI 合参解盘</span>
+        </button>
+        <button type="button" class="ghost-pill" id="btnNow" title="填入此刻公历时间并排盘">
+          <span>此刻起盘</span>
+        </button>
+        <button type="button" class="ghost-pill" id="btnCopyText" title="复制当前命盘纯文本">
+          <span>复制命盘</span>
+        </button>
+        <button type="button" class="ghost-pill" id="btnPrint" title="打印或保存为 PDF">
+          <span>留存画卷</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主模式导航：八字排盘 / 紫微斗数（天地人三盘） -->
+    <nav class="mode-nav" role="tablist" aria-label="排盘系统切换">
+      <button type="button" class="mode-tab is-active" id="tabBazi" data-mode="bazi" role="tab" aria-selected="true">
+        <span class="mode-tab-title">八字排盘</span>
+        <span class="mode-tab-sub">四柱 · 十神 · 大运流年</span>
+      </button>
+      <button type="button" class="mode-tab" id="tabZiwei" data-mode="ziwei" role="tab" aria-selected="false">
+        <span class="mode-tab-title">紫微斗数 · 天地人三盘</span>
+        <span class="mode-tab-sub">iztro 中州三盘 · 十二宫三方四正</span>
+      </button>
+    </nav>
+
+    <!-- 共享生辰输入画板（一次输入，八字与紫微双盘同步推演） -->
+    <section class="atelier-card input-panel" aria-label="生辰信息输入">
+      <div class="input-top-row">
+        <div class="field-block name-block">
+          <label class="field-label" for="inputName">命主称谓</label>
+          <input type="text" id="inputName" class="soft-input name-input" placeholder="如：林青 / 无名氏" maxlength="20">
+        </div>
+
+        <div class="field-block">
+          <span class="field-label">造化性别</span>
+          <div class="segmented-control" role="radiogroup" aria-label="性别">
+            <input type="radio" name="gender" value="男" id="genderMale" checked>
+            <label for="genderMale" class="seg-btn seg-male">乾造 · 男</label>
+            <input type="radio" name="gender" value="女" id="genderFemale">
+            <label for="genderFemale" class="seg-btn seg-female">坤造 · 女</label>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <span class="field-label">历法制式</span>
+          <div class="segmented-control" role="radiogroup" aria-label="历法">
+            <input type="radio" name="cal_type" value="solar" id="calSolar" checked>
+            <label for="calSolar" class="seg-btn">公历</label>
+            <input type="radio" name="cal_type" value="lunar" id="calLunar">
+            <label for="calLunar" class="seg-btn">农历</label>
+            <input type="radio" name="cal_type" value="reverse" id="calReverse">
+            <label for="calReverse" class="seg-btn seg-reverse">四柱反推</label>
+          </div>
+        </div>
+
+        <div class="field-block leap-block" id="leapMonthWrap" style="display: none;">
+          <span class="field-label">闰月选项</span>
+          <label class="leap-toggle">
+            <input type="checkbox" id="isLeapMonth">
+            <span class="leap-chip" id="leapChipText">闰月</span>
+          </label>
+        </div>
+
+        <div class="field-block advanced-toggle-block">
+          <span class="field-label">流派细则</span>
+          <button type="button" class="subtle-toggle-btn" id="btnToggleAdvanced" aria-expanded="false">
+            <span id="advancedSummaryText">晚子时当日 · 传统起运</span>
+            <span class="chevron">▾</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 可折叠高级流派选项 -->
+      <div class="advanced-drawer" id="advancedDrawer" hidden>
+        <div class="advanced-group">
+          <span class="adv-label">八字晚子时（23:00–23:59）日柱：</span>
+          <label class="adv-radio">
+            <input type="radio" name="sect" value="2" checked>
+            <span>按当日日柱（lunar-python 默认）</span>
+          </label>
+          <label class="adv-radio">
+            <input type="radio" name="sect" value="1">
+            <span>按次日日柱</span>
+          </label>
+        </div>
+        <div class="advanced-group">
+          <span class="adv-label">八字大运起运换算：</span>
+          <label class="adv-radio">
+            <input type="radio" name="yun_sect" value="1" checked>
+            <span>按三天折合一年（含时辰）</span>
+          </label>
+          <label class="adv-radio">
+            <input type="radio" name="yun_sect" value="2">
+            <span>按精确分钟数换算</span>
+          </label>
+        </div>
+        <div class="advanced-group">
+          <span class="adv-label">紫微天盘安星流派（地盘/人盘自动采用中州派）：</span>
+          <label class="adv-radio">
+            <input type="radio" name="ziwei_algo" value="zhongzhou" checked>
+            <span>中州派（iztro 天地人三盘完整支持）</span>
+          </label>
+          <label class="adv-radio">
+            <input type="radio" name="ziwei_algo" value="default">
+            <span>紫微斗数全书默认派</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 生辰时间行 + 主起盘按钮 -->
+      <div class="input-bottom-row" id="dateInputRow">
+        <div class="datetime-fields">
+          <div class="num-field year-field">
+            <input type="number" id="inputYear" min="1900" max="2099" value="1996" inputmode="numeric">
+            <span>年</span>
+          </div>
+          <div class="num-field">
+            <input type="number" id="inputMonth" min="1" max="12" value="5" inputmode="numeric">
+            <span>月</span>
+          </div>
+          <div class="num-field">
+            <input type="number" id="inputDay" min="1" max="31" value="18" inputmode="numeric">
+            <span>日</span>
+          </div>
+          <div class="num-field">
+            <input type="number" id="inputHour" min="0" max="23" value="10" inputmode="numeric">
+            <span>时</span>
+          </div>
+          <div class="num-field">
+            <input type="number" id="inputMinute" min="0" max="59" value="30" inputmode="numeric">
+            <span>分</span>
+          </div>
+        </div>
+
+        <button type="button" class="primary-cta" id="btnSubmit">
+          <span class="cta-shimmer" aria-hidden="true"></span>
+          <span class="cta-text">拂 水 起 盘</span>
+        </button>
+      </div>
+
+      <!-- 四柱反推公历面板（与公历/农历切换联动，沿用上方性别与子时流派） -->
+      <div class="reverse-panel" id="reverseInputPanel" hidden>
+        <div class="reverse-top-row">
+          <div class="field-block rev-paste-block">
+            <label class="field-label" for="revSizhuText">快捷粘贴四柱（自动拆分同步）</label>
+            <input type="text" id="revSizhuText" class="soft-input rev-paste-input" placeholder="粘贴四柱，如：丙寅 庚子 壬寅 庚戌（支持空格 / 冒号 / 连写）" autocomplete="off">
+          </div>
+
+          <div class="field-block rev-hint-block">
+            <label class="field-label" for="revYearHint">大致年份（可选）</label>
+            <input type="number" id="revYearHint" class="soft-input rev-year-input" min="1900" max="2040" placeholder="如 1986" inputmode="numeric">
+          </div>
+
+          <button type="button" class="primary-cta rev-submit-btn" id="btnReverseSizhu">
+            <span class="cta-shimmer" aria-hidden="true"></span>
+            <span class="cta-text">反推公历日期</span>
+          </button>
+        </div>
+
+        <div class="reverse-pillars-row">
+          <div class="rev-pillar-fields">
+            <label class="rev-pillar-box">
+              <span class="rev-pillar-tag">年柱</span>
+              <input type="text" id="revYearGz" class="rev-pillar-input" maxlength="2" placeholder="丙寅" autocomplete="off">
+            </label>
+            <label class="rev-pillar-box">
+              <span class="rev-pillar-tag">月柱</span>
+              <input type="text" id="revMonthGz" class="rev-pillar-input" maxlength="2" placeholder="庚子" autocomplete="off">
+            </label>
+            <label class="rev-pillar-box">
+              <span class="rev-pillar-tag">日柱</span>
+              <input type="text" id="revDayGz" class="rev-pillar-input" maxlength="2" placeholder="壬寅" autocomplete="off">
+            </label>
+            <label class="rev-pillar-box">
+              <span class="rev-pillar-tag">时柱</span>
+              <input type="text" id="revHourGz" class="rev-pillar-input" maxlength="2" placeholder="庚戌" autocomplete="off">
+            </label>
+          </div>
+          <p class="rev-meta-note">沿用上方「造化性别」与「流派细则（子时口径）」，检索公历 1900–2040 年并 100% 回算校验</p>
+        </div>
+
+        <div class="reverse-results-panel" id="reverseResultsPanel" hidden>
+          <div class="rev-results-head">
+            <div class="rev-results-summary" id="revResultsSummary"></div>
+            <span class="engine-badge" id="revResultsSectBadge">晚子时按当日</span>
+          </div>
+          <div class="rev-candidates-grid" id="revCandidatesGrid"></div>
+        </div>
+      </div>
+
+      <!-- 反推来源轻提示（选中候选并切回公历排盘后保留提示） -->
+      <div id="reverseNoticeBanner" class="reverse-notice-banner" role="status" hidden>
+        <div class="rev-notice-text" id="revNoticeText"></div>
+        <div class="rev-notice-actions">
+          <button type="button" class="mini-pill-btn" id="btnBackToReverse">返回重选候选</button>
+          <button type="button" class="rev-notice-close" id="btnDismissRevNotice" aria-label="关闭提示">×</button>
+        </div>
+      </div>
+
+      <div id="errorBanner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <!-- ===================================================================
+         视图一：八字排盘画卷（6tail / lunar-python）
+         =================================================================== -->
+    <main id="chartCanvas" class="chart-canvas" hidden>
+      <!-- 1. 命主总览与节气横幅 -->
+      <section class="atelier-card overview-card" aria-label="命主总览">
+        <div class="overview-main">
+          <div class="overview-identity">
+            <div class="identity-badges">
+              <span class="zao-badge" id="metaZao">乾造</span>
+              <h2 class="identity-name" id="metaName">无名氏</h2>
+              <span class="meta-pill" id="metaZodiac">生肖鼠</span>
+              <span class="meta-pill" id="metaConstellation">金牛座</span>
+              <span class="meta-pill" id="metaWeek">星期六</span>
+            </div>
+            <div class="calendar-lines">
+              <div class="cal-line">
+                <span class="cal-tag">公历</span>
+                <span class="cal-val" id="metaSolar">—</span>
+              </div>
+              <div class="cal-line">
+                <span class="cal-tag">农历</span>
+                <span class="cal-val" id="metaLunar">—</span>
+              </div>
+              <div class="cal-line jieqi-line">
+                <span class="cal-tag">节气</span>
+                <span class="cal-val" id="metaJieQi">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="day-master-medallion" id="dayMasterMedallion">
+            <div class="medallion-ring">
+              <span class="medallion-glyph" id="dmGlyph">乙</span>
+            </div>
+            <div class="medallion-info">
+              <span class="medallion-title">日主元神</span>
+              <span class="medallion-desc" id="dmDesc">阴木 · 元男</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="extra-palaces-bar" id="extraPalacesBar"></div>
+      </section>
+
+      <!-- 2. 核心双栏：四柱命盘 + 五行能量谱与干支关系 -->
+      <div class="main-bento-grid">
+        <section class="atelier-card pillars-card" aria-label="四柱八字命盘">
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">四柱本命</h3>
+              <p class="section-sub">干支 · 藏干 · 十神 · 十二长生 · 纳音</p>
+            </div>
+            <span class="engine-badge" id="sectBadge">晚子时当日</span>
+          </div>
+
+          <div class="pillars-table-wrap">
+            <table class="pillars-table" id="pillarsTable">
+              <thead>
+                <tr>
+                  <th class="row-label-col">项次</th>
+                  <th>年柱</th>
+                  <th>月柱</th>
+                  <th class="day-col-head">日柱</th>
+                  <th>时柱</th>
+                </tr>
+              </thead>
+              <tbody id="pillarsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="atelier-card wuxing-card" aria-label="五行气韵分布">
+            <div class="section-head">
+              <div>
+                <h3 class="section-title">五行水韵</h3>
+                <p class="section-sub">明字计数与含藏干加权参考</p>
+              </div>
+            </div>
+            <div class="wuxing-bars" id="wuxingBars"></div>
+            <div class="wuxing-summary" id="wuxingSummary"></div>
+          </section>
+
+          <section class="atelier-card relations-card" aria-label="四柱干支关系">
+            <div class="section-head">
+              <div>
+                <h3 class="section-title">干支映照</h3>
+                <p class="section-sub">本命四柱合 · 冲 · 刑 · 害</p>
+              </div>
+            </div>
+            <div class="relations-content" id="relationsContent"></div>
+          </section>
+        </aside>
+      </div>
+
+      <!-- 3. 岁运流转：大运 · 流年 · 流月 -->
+      <section class="atelier-card fortune-card" aria-label="大运流年流月">
+        <div class="section-head fortune-head">
+          <div>
+            <h3 class="section-title">岁运流转</h3>
+            <p class="section-sub">轻点任意一步大运查看十年流年，再点流年展开十二流月</p>
+          </div>
+          <div class="yun-meta-pills" id="yunMetaPills"></div>
+        </div>
+
+        <div class="dayun-strip" id="dayunStrip" role="tablist" aria-label="大运选择"></div>
+
+        <div class="liunian-panel">
+          <div class="sub-bar">
+            <h4 class="sub-title" id="liunianTitle">流年推演</h4>
+            <span class="sub-hint" id="liunianHint">点击年份展开十二流月</span>
+          </div>
+          <div class="liunian-grid" id="liunianGrid"></div>
+        </div>
+
+        <div class="liuyue-panel" id="liuyuePanel" hidden>
+          <div class="sub-bar">
+            <h4 class="sub-title" id="liuyueTitle">流月月令</h4>
+            <span class="sub-hint">农历正月至腊月干支与十神</span>
+          </div>
+          <div class="liuyue-grid" id="liuyueGrid"></div>
+        </div>
+      </section>
+
+      <!-- 4. 纯文本命盘折叠区 -->
+      <details class="atelier-card plaintext-card">
+        <summary class="plaintext-summary">
+          <span>展开八字传统纯文本命盘（便于留档与分享）</span>
+          <span class="summary-arrow">▾</span>
+        </summary>
+        <div class="plaintext-body">
+          <pre id="plainTextPre"></pre>
+        </div>
+      </details>
+    </main>
+
+    <!-- ===================================================================
+         视图二：紫微斗数 · 天地人三盘画卷（SylarLong / iztro）
+         =================================================================== -->
+    <main id="ziweiCanvas" class="chart-canvas ziwei-canvas" hidden>
+      <!-- 紫微天地人三盘控制台 -->
+      <section class="atelier-card zw-toolbar-card" aria-label="紫微天地人三盘切换与运限控制">
+        <div class="zw-toolbar-top">
+          <!-- 天盘 / 地盘 / 人盘 切换 -->
+          <div class="plate-switcher" role="tablist" aria-label="天地人三盘">
+            <button type="button" class="plate-btn plate-heaven is-active" data-plate="heaven" role="tab" aria-selected="true">
+              <span class="plate-cn">天 盘</span>
+              <span class="plate-desc">先天本命盘</span>
+            </button>
+            <button type="button" class="plate-btn plate-earth" data-plate="earth" role="tab" aria-selected="false">
+              <span class="plate-cn">地 盘</span>
+              <span class="plate-desc">身宫立命重起局</span>
+            </button>
+            <button type="button" class="plate-btn plate-human" data-plate="human" role="tab" aria-selected="false">
+              <span class="plate-cn">人 盘</span>
+              <span class="plate-desc">福德立命重起局</span>
+            </button>
+          </div>
+
+          <!-- 运限时间调节 & 叠层开关 -->
+          <div class="zw-controls-right">
+            <div class="zw-horoscope-picker">
+              <span class="zw-ctrl-label">运限流年</span>
+              <button type="button" class="mini-step-btn" id="zwPrevYear" title="上一年">‹</button>
+              <input type="number" id="zwHoroYear" class="zw-year-input" min="1901" max="2120">
+              <span class="zw-unit">年</span>
+              <button type="button" class="mini-step-btn" id="zwNextYear" title="下一年">›</button>
+              <select id="zwHoroMonth" class="zw-month-select" aria-label="流月月份">
+                <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+              </select>
+              <button type="button" class="mini-pill-btn" id="zwTodayBtn">今岁</button>
+            </div>
+
+            <div class="zw-toggles">
+              <label class="zw-toggle-chip">
+                <input type="checkbox" id="zwShowSelfMut" checked>
+                <span>向心/离心自化</span>
+              </label>
+              <label class="zw-toggle-chip">
+                <input type="checkbox" id="zwShowFly" checked>
+                <span>飞星高亮与转宫</span>
+              </label>
+              <label class="zw-toggle-chip">
+                <input type="checkbox" id="zwShowLines" checked>
+                <span>三方四正连线</span>
+              </label>
+              <label class="zw-toggle-chip">
+                <input type="checkbox" id="zwShowHoro" checked>
+                <span>大限流年叠盘</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 四化色标与自化箭头图示 -->
+        <div class="zw-legend-bar">
+          <div class="zw-legend-items">
+            <span class="legend-item"><i class="mut-badge mut-lu">禄</i><span class="arrow-leg leg-lu">→</span>化禄</span>
+            <span class="legend-item"><i class="mut-badge mut-quan">权</i><span class="arrow-leg leg-quan">→</span>化权</span>
+            <span class="legend-item"><i class="mut-badge mut-ke">科</i><span class="arrow-leg leg-ke">→</span>化科</span>
+            <span class="legend-item"><i class="mut-badge mut-ji">忌</i><span class="arrow-leg leg-ji">→</span>化忌</span>
+            <span class="legend-sep">·</span>
+            <span class="legend-note">外缘向外箭头 = <strong>离心自化</strong>（本宫自化） · 内缘指向中宫箭头 = <strong>向心自化</strong>（飞入对宫） · 点击任意宫位查飞星四化与转宫</span>
+          </div>
+          <span class="engine-badge" id="zwAlgoBadge">SylarLong/iztro · 中州派</span>
+        </div>
+      </section>
+
+      <!-- 经典 4×4 莫奈睡莲紫微十二宫星盘 -->
+      <section class="atelier-card zw-board-card" aria-label="紫微斗数十二宫星盘">
+        <div class="zw-board-wrap" id="zwBoardWrap">
+          <!-- 4x4 经典十二宫 + 中央 2x2 画心 -->
+          <div class="zw-grid" id="zwGrid">
+            <!-- Row 1: 巳(3) 午(4) 未(5) 申(6) -->
+            <div class="zw-palace" data-palace-idx="3" id="zwPalace3"></div>
+            <div class="zw-palace" data-palace-idx="4" id="zwPalace4"></div>
+            <div class="zw-palace" data-palace-idx="5" id="zwPalace5"></div>
+            <div class="zw-palace" data-palace-idx="6" id="zwPalace6"></div>
+
+            <!-- Row 2: 辰(2) + 中宫(2x2) + 酉(7) -->
+            <div class="zw-palace" data-palace-idx="2" id="zwPalace2"></div>
+            <div class="zw-center-hall" id="zwCenterHall"></div>
+            <div class="zw-palace" data-palace-idx="7" id="zwPalace7"></div>
+
+            <!-- Row 3: 卯(1) + 戌(8) -->
+            <div class="zw-palace" data-palace-idx="1" id="zwPalace1"></div>
+            <div class="zw-palace" data-palace-idx="8" id="zwPalace8"></div>
+
+            <!-- Row 4: 寅(0) 丑(11) 子(10) 亥(9) -->
+            <div class="zw-palace" data-palace-idx="0" id="zwPalace0"></div>
+            <div class="zw-palace" data-palace-idx="11" id="zwPalace11"></div>
+            <div class="zw-palace" data-palace-idx="10" id="zwPalace10"></div>
+            <div class="zw-palace" data-palace-idx="9" id="zwPalace9"></div>
+          </div>
+
+          <!-- 三方四正 SVG 印象派水彩连线层（置于网格之后确保 Safari 顶层渲染） -->
+          <svg class="zw-lines-svg" id="zwLinesSvg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+        </div>
+      </section>
+
+      <!-- 紫微大限与流年快捷步进长卷 -->
+      <section class="atelier-card zw-decadal-card" aria-label="紫微大限与流年切换">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">大限流年步进</h3>
+            <p class="section-sub">点击任一大限即可切换星盘运限叠层，并展开该大限十年流年</p>
+          </div>
+          <div class="yun-meta-pills" id="zwHoroSummaryPills"></div>
+        </div>
+        <div class="zw-decadal-strip" id="zwDecadalStrip"></div>
+        <div class="zw-years-strip" id="zwYearsStrip"></div>
+      </section>
+
+      <!-- 紫微纯文本命盘折叠区 -->
+      <details class="atelier-card plaintext-card">
+        <summary class="plaintext-summary">
+          <span>展开紫微斗数十二宫纯文本命盘（便于留档与分享）</span>
+          <span class="summary-arrow">▾</span>
+        </summary>
+        <div class="plaintext-body">
+          <pre id="zwPlainTextPre"></pre>
+        </div>
+      </details>
+    </main>
+
+    <!-- ===================================================================
+         莲池 · AI 八字紫微合参解盘（Qwen / OpenAI 兼容流式接口）
+         =================================================================== -->
+    <section class="atelier-card ai-section" id="aiSection" aria-label="AI 八字紫微合参解盘">
+      <div class="ai-header">
+        <div>
+          <h3 class="section-title">莲池 <span class="title-dot">·</span> AI 合参解盘</h3>
+        </div>
+
+        <div class="ai-header-actions">
+          <span class="engine-badge ai-model-badge" id="aiModelBadge">Qwen · 未配置 Key</span>
+          <button type="button" class="ghost-pill" id="btnToggleAiConfig">API 设置</button>
+          <button type="button" class="ghost-pill" id="btnClearAiChat">清空对话</button>
+        </div>
+      </div>
+
+      <!-- 折叠面板 A：Qwen / OpenAI 兼容 API 设置 -->
+      <div class="ai-drawer" id="aiConfigDrawer" hidden>
+        <div class="ai-provider-preset">
+          <div class="ai-provider-preset-text">
+            <strong>一键预设 · 阿里云 Token 套餐 qwen4-max</strong>
+            <span>自动填好 Base URL 与模型名，API Key 由服务端安全注入，无需手填；保存后可直接解盘。</span>
+          </div>
+          <button type="button" class="primary-cta ai-provider-preset-btn" id="btnPresetTokenPlan" data-preset="aliyun-token-plan-qwen4-max">选用 qwen4-max</button>
+        </div>
+        <div class="ai-config-grid">
+          <div class="ai-field">
+            <label for="aiBaseUrl">接口地址（Base URL，默认阿里云百炼兼容模式）</label>
+            <input type="text" id="aiBaseUrl" class="soft-input" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+          </div>
+          <div class="ai-field">
+            <label for="aiModel">模型名称（可自由填写 qwen-plus / qwen-max / qwen3-max / qwen4-max 等）</label>
+            <input type="text" id="aiModel" class="soft-input" placeholder="qwen-plus">
+            <div class="ai-model-presets">
+              <button type="button" class="mini-pill-btn ai-preset-btn" data-model="qwen-plus">qwen-plus</button>
+              <button type="button" class="mini-pill-btn ai-preset-btn" data-model="qwen-max">qwen-max</button>
+              <button type="button" class="mini-pill-btn ai-preset-btn" data-model="qwen3-max">qwen3-max</button>
+              <button type="button" class="mini-pill-btn ai-preset-btn" data-model="qwen4">qwen4</button>
+            </div>
+          </div>
+          <div class="ai-field">
+            <label for="aiApiKey">API Key（阿里云 Token 套餐预设在服务端注入；自定义接口时仅保存在本机浏览器）</label>
+            <input type="password" id="aiApiKey" class="soft-input" placeholder="sk-xxxxxxxxxxxxxxxx" autocomplete="off">
+          </div>
+        </div>
+        <div class="ai-config-footer">
+          <label class="zw-toggle-chip">
+            <input type="checkbox" id="aiEnableThinking">
+            <span>开启模型深度思考（Thinking）</span>
+          </label>
+          <div class="ai-config-btns">
+            <span class="ai-test-status" id="aiTestStatus"></span>
+            <button type="button" class="ghost-pill" id="btnTestAi">测试连接</button>
+            <button type="button" class="primary-cta ai-save-btn" id="btnSaveAiConfig">保存设置</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 合参范围 + 快捷解读标签 -->
+      <div class="ai-controls-bar">
+        <div class="segmented-control" role="radiogroup" aria-label="AI 解盘范围">
+          <input type="radio" name="ai_scope" value="both" id="aiScopeBoth" checked>
+          <label for="aiScopeBoth" class="seg-btn">八字 + 紫微天地人合参</label>
+          <input type="radio" name="ai_scope" value="ziwei" id="aiScopeZiwei">
+          <label for="aiScopeZiwei" class="seg-btn">仅解紫微三盘</label>
+          <input type="radio" name="ai_scope" value="bazi" id="aiScopeBazi">
+          <label for="aiScopeBazi" class="seg-btn">仅解八字四柱</label>
+        </div>
+
+        <div class="ai-quick-prompts">
+          <button type="button" class="ai-prompt-chip" data-prompt="请结合八字四柱与紫微天地人三盘做一次全面合参：先用一句话定调核心格局，再从性格心性、生年四化与向心/离心自化结构、事业财运方向、情感人际四个维度逐层推演，并给出务实建议。">八字紫微综合合参</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="请重点结合八字十神大运与紫微三盘的财帛、官禄、田宅（含自化与宫干飞宫），分析我的事业天赋、行业适配与财运节奏。">事业财运格局</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="请结合八字配偶宫与紫微天地人三盘的夫妻、福德、子女（含生年四化、向心/离心自化与飞宫），解析我的感情模式与亲密关系注意点。">感情与人际对待</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="请结合紫微天盘、地盘、人盘，专门深度拆解当前星盘中的所有向心自化、离心自化以及命宫/来因宫的飞宫流向，列出每一处关键象义。">全盘自化与飞宫详析</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="请结合当前所处大运、今年流年八字以及紫微大限流年宫位，分析我近一两年的关键机会、需要注意的坑点与行动建议。">今岁运势与建议</button>
+        </div>
+      </div>
+
+      <!-- 可折叠：现实起点锚点（可选 · 填了更准，默认折叠，全空为盲看模式） -->
+      <details class="anchor-panel" id="aiAnchorPanel">
+        <summary class="anchor-summary">
+          <span class="anchor-summary-left">
+            <span class="anchor-title">🎯 现实起点锚点（可选 · 填了更准）</span>
+            <span class="anchor-sub-hint">用于收敛「同八字不同命」分支，不填则纯盲看</span>
+          </span>
+          <span class="anchor-summary-right">
+            <span class="anchor-badge" id="anchorStatusBadge">未填写</span>
+            <span class="anchor-arrow" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        <div class="anchor-panel-body">
+          <div class="anchor-grid">
+            <div class="anchor-field">
+              <label class="field-label" for="anchorEducation">学历</label>
+              <select id="anchorEducation" class="soft-input anchor-select">
+                <option value="">未指定（盲看）</option>
+                <option value="高中及以下">高中及以下</option>
+                <option value="大专">大专</option>
+                <option value="本科">本科</option>
+                <option value="硕士及以上">硕士及以上</option>
+              </select>
+            </div>
+            <div class="anchor-field">
+              <label class="field-label" for="anchorCareerStage">当前职业</label>
+              <select id="anchorCareerStage" class="soft-input anchor-select">
+                <option value="">未指定（盲看）</option>
+                <option value="体制内/公务员/事业编">体制内/公务员/事业编</option>
+                <option value="国企/央企">国企/央企</option>
+                <option value="民企/外企上班族">民企/外企上班族</option>
+                <option value="创业/老板/经商">创业/老板/经商</option>
+                <option value="自由职业/个体">自由职业/个体</option>
+                <option value="在校学生">在校学生</option>
+                <option value="待业/转型期">待业/转型期</option>
+              </select>
+            </div>
+            <div class="anchor-field">
+              <label class="field-label" for="anchorFamilyTier">家庭/经济起点</label>
+              <select id="anchorFamilyTier" class="soft-input anchor-select">
+                <option value="">未指定（盲看）</option>
+                <option value="偏紧/有负债">偏紧/有负债</option>
+                <option value="普通工薪">普通工薪</option>
+                <option value="小康中产">小康中产</option>
+                <option value="富裕殷实">富裕殷实</option>
+              </select>
+            </div>
+            <div class="anchor-field">
+              <label class="field-label" for="anchorMarriageStatus">当前婚恋</label>
+              <select id="anchorMarriageStatus" class="soft-input anchor-select">
+                <option value="">未指定（盲看）</option>
+                <option value="单身未婚">单身未婚</option>
+                <option value="恋爱中">恋爱中</option>
+                <option value="已婚（头婚）">已婚（头婚）</option>
+                <option value="离异/二婚">离异/二婚</option>
+              </select>
+            </div>
+          </div>
+          <div class="anchor-note-row">
+            <input
+              type="text"
+              id="anchorNote"
+              class="soft-input anchor-note-input"
+              maxlength="120"
+              placeholder="补充现状（选填，限120字，如：准备考公/打算创业）"
+              aria-label="补充现状"
+            >
+            <button type="button" class="ghost-pill anchor-clear-btn" id="btnClearAnchors">清空锚点</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- 对话画卷 -->
+      <div class="ai-chat-log" id="aiChatLog">
+        <div class="ai-empty-state" id="aiEmptyState">
+          <p>点击上方任意主题一键合参，或在下方输入你的具体问题（支持多轮追问）。</p>
+          <p class="ai-empty-hint">如需切换模型或自定义接口密钥，可点击右上角「<strong>API 设置</strong>」进行配置。</p>
+        </div>
+      </div>
+
+      <!-- 提问输入栏 -->
+      <div class="ai-composer">
+        <textarea id="aiUserInput" class="ai-input" rows="2" placeholder="输入你想问命盘的问题，如：结合八字和紫微看，我 2026 年适合换赛道还是深耕现有方向？（Enter 发送，Shift+Enter 换行）"></textarea>
+        <div class="ai-composer-btns">
+          <button type="button" class="ghost-pill" id="btnStopAi" hidden>停止生成</button>
+          <button type="button" class="primary-cta ai-send-btn" id="btnSendAi">
+            <span class="cta-shimmer" aria-hidden="true"></span>
+            <span class="cta-text">拂 水 请 断</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>精琢 V1.0 印象派命理画卷 · 八字引擎 6tail/lunar-python · 紫微天地人三盘引擎 SylarLong/iztro · AI 合参 Qwen</span>
+    </footer>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 官方 SylarLong/iztro v2.6.5 本地离线核心包 -->
+  <script src="{{ url_for('static', filename='vendor/iztro.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=26"></script>
+</body>
+</html>
