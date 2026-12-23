@@ -26,6 +26,21 @@
 
 ---
 
+## ⬇️ 免安装桌面整合版下载（V1.1 · Mac & Windows x64）
+
+不想折腾 Python 环境？直接下载**免安装整合版**（基于 **精琢 V1.0** 冻结核心引擎与完整 4×4 环形紫微/八字界面，**新增「通讯录」自动保存、AI 回答逐条收藏与可选「一键提取要点」**；不含任何私人 API Key，离线排盘零费用）：
+
+| 平台 | 一键下载 | 大小 | SHA-256 | 首次打开提示 |
+| --- | --- | --- | --- | --- |
+| **macOS**（Apple Silicon，macOS 13.0+） | [jingzhuo-v1.1-desktop-macos-arm64.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.1.0/jingzhuo-v1.1-desktop-macos-arm64.zip) | 20.9 MB | `f9420eff...c5dd07cb` | 解压双击 `精琢 V1.0.app`；若被拦截点「完成」→ 系统设置 → 隐私与安全性 →「仍要打开」 |
+| **Windows 10 / 11**（x64 便携版） | [jingzhuo-v1.1-desktop-windows-x64.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.1.0/jingzhuo-v1.1-desktop-windows-x64.zip) | 15.0 MB | `d3f62590...33dcb9d` | **务必右键「全部解压缩」**再双击 `精琢V1.0.exe`；若弹 SmartScreen 点「更多信息 → 仍要运行」 |
+
+- 完整校验与更新说明：[`v1.1.0 Release`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.1.0) ｜ [`SHA256SUMS-v1.1.txt`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.1.0/SHA256SUMS-v1.1.txt)
+- 如需 AI 解盘，打开后在右上角「API 设置」填写自己的 API Key 即可（仅限个人兴趣与非商业研究）。
+- 提示：Windows x64 整合版在 macOS 上交叉编译并完成静态/依赖/后端冒烟校验，尚未在真实 Windows 10/11 实机双击执行。
+
+---
+
 ## 一、项目初心
 
 **所有人都应该有资格、也有靠谱的工具去探究自己的命——君子应该知命。**
