@@ -9,6 +9,7 @@
 | `sealed_predictions/pred_<年份>_official_40.json` | 六届共 240 题的**本引擎封存预测**（top1/top2 与推理依据），先封存后核分，核分后零调参 |
 | `SHA256SUMS.txt` | 六个封存件的 SHA-256 清单（发布后零改动） |
 | `benchmark_summary.json` | **聚合指标汇总**：逐届与开发集/纯未见命中数、精确二项 p 值、跳水记录值、领域拆分与透明度注记 |
+| `V5.5_2021_2024_summary.md` | **V5.5 vs V5.3 同模型受控回归汇总**（2021+2024 共 80 题，仅聚合指标与去水对照结论） |
 | `score_benchmark.py` | **独立评分脚本**（仅标准库）：校验哈希 + 用研究者自备官答重算命中率与 p 值，并可与汇总核对 |
 
 **版权边界**：本目录**不含**赛事原题文本、官方答案全文/原图或任何第三方版权书籍（详见 [`NOTICE.md`](../NOTICE.md)）。
@@ -55,10 +56,10 @@ python3 score_benchmark.py --answers my_answers.json --check-summary
 
 本发布包相对六届封存评测所使用的冻结生产基线，严格保证**零算法、零规则、零提示词逻辑漂移**：
 
-- **100% 字节完全一致（bit-identical）的核心文件**：
+- **100% 字节完全一致（bit-identical）的核心文件（以 V1.0 首版发布提交 `1524df2` 为准）**：
   - `bazi_pan.py`（SHA-256: `d8ed3b11bd7f8ceb9e9f92cd1131184e6d29b1277babf2f6edf553bcc7cf1ca0`）
-  - `bazi_calibration.py`、`calibration_params.json`、`sizhu_reverse.py`
-  - `ziwei_rules.md`、`evidence.md` 及整个 `spec/` 规则注册表与编译器目录
+  - `bazi_calibration.py`（注：2026-12-25 `main` 分支已增量合入 V5.4/V5.5 辅助风险信号，原有权重与打分零改动，见 `V5.5_2021_2024_summary.md`）、`calibration_params.json`、`sizhu_reverse.py`
+  - `ziwei_rules.md`、`evidence.md`（同步追加 V5.4/V5.5 实证与打假清单）及整个 `spec/` 规则注册表与编译器目录
 - **仅有的 6 处非逻辑差异（品牌更名与发布包自包含化）**：
   1. `app.py`（+10B）：仅修改 L3 模块 docstring 与 L1506 终端启动横幅的品牌展示名（`睡莲` → `精琢 V1.0`），全部路由、双盘拼装、提示词编译、ECE 校准与模型调用逻辑 100% 未动；
   2. `static/app.js`（+5B）：仅修改 L2 文件头注释品牌名；

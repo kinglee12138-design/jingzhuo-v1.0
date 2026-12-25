@@ -71,6 +71,125 @@ SANXING_TRIPLETS: Tuple[Tuple[str, frozenset], ...] = (
     ('丑戌未', frozenset(('丑', '戌', '未'))),
 )
 
+# V5.4 B1 严格两字相刑集合（与跨库验证异支相刑定义 100% 一致；
+# 显式排除辰/午/酉/亥自刑，避免本命年/同支年龄混杂，且流年支自刑日支已在留出集证伪）
+DAY_BRANCH_XING_PAIRS: Dict[frozenset, str] = {
+    frozenset(('子', '卯')): '子卯相刑',
+    frozenset(('寅', '巳')): '寅巳相刑',
+    frozenset(('巳', '申')): '巳申相刑',
+    frozenset(('寅', '申')): '寅申相刑',
+    frozenset(('丑', '戌')): '丑戌相刑',
+    frozenset(('戌', '未')): '戌未相刑',
+    frozenset(('丑', '未')): '丑未相刑',
+}
+
+DAY_BRANCH_XING_GUARDRAIL = (
+    '流年支刑日支提示当年灾病、外伤、尤其交通出行/车祸风险有所抬升；'
+    '须结合紫微流福总阀与大运体用核验，不可单条铁断重灾。'
+    '若同年已被三刑凑齐覆盖，按共振合并提示、不重复叠算恐吓。'
+)
+DAY_BRANCH_XING_STATS_NOTE = (
+    '跨3套独立真实命例集(N=4,126)同向复核通过BH校正(q=0.043)：'
+    '发现1.61x/留出1.83x、独立子集A 1.93x、外部独立盲测总灾病1.25x(车祸1.68x/OR=1.85,p=0.003)；'
+    '±1年安慰剂0.99/1.00，刑年/时支、害日支与自刑日支均无效应。'
+)
+
+MALE_ROB_WEALTH_GUARDRAIL = (
+    '男命流年干见劫财提示当年合作分财、意外支出或破财风险有所抬升；'
+    '须结合原局财星强弱与大运吉凶联判，不可单条铁断破产。'
+)
+MALE_ROB_WEALTH_STATS_NOTE = (
+    '跨3套独立真实命例集同向复核通过BH校正(q=0.043 / q=0.015)：'
+    '发现1.49x/留出1.27x、外部集B破财1.50x(OR=1.51,p=0.017)、'
+    '外部集C破财3.08x(24件,p=0.001,q=0.015)；仅限男命适用，女命不触发。'
+)
+
+# V5.5-S1：流年支对日支冲(6对)/刑(7组异支，显式排除辰午酉亥自刑)/害(6对)
+# 说明：工程合入结合留出集自刑证伪结果(O/E=1.12, p=0.40)严格排除辰午酉亥自刑，
+# 仅保留 7 组异支相刑 + 6 冲 + 6 害。
+DAY_BRANCH_CHONG_PAIRS: Dict[frozenset, str] = {
+    frozenset(('子', '午')): '子午相冲',
+    frozenset(('丑', '未')): '丑未相冲',
+    frozenset(('寅', '申')): '寅申相冲',
+    frozenset(('卯', '酉')): '卯酉相冲',
+    frozenset(('辰', '戌')): '辰戌相冲',
+    frozenset(('巳', '亥')): '巳亥相冲',
+}
+DAY_BRANCH_HAI_PAIRS: Dict[frozenset, str] = {
+    frozenset(('子', '未')): '子未相害',
+    frozenset(('丑', '午')): '丑午相害',
+    frozenset(('寅', '巳')): '寅巳相害',
+    frozenset(('卯', '辰')): '卯辰相害',
+    frozenset(('申', '亥')): '申亥相害',
+    frozenset(('酉', '戌')): '酉戌相害',
+}
+DAY_BRANCH_CXH_GUARDRAIL = (
+    '流年支对日支相冲/相刑/相害提示当年灾病、手术或意外风险有所抬升；'
+    '须结合紫微流福总阀与大运体用核验，不可单条铁断重灾。'
+    '若同年与 B1 刑日支、三刑凑齐或 K9 巳申相破重叠，按共振合并提示，不重复叠算恐吓。'
+)
+DAY_BRANCH_CXH_STATS_NOTE = (
+    '多源合并独立留出集(N=1,292人/472事件)通过BH校正(q=0.033)：'
+    'O/E=1.27 [1.10,1.43](单侧p=0.0011)，3组独立来源全同向(1.40x/1.15x/1.03x)，'
+    '前/后1年安慰剂1.04/1.04；工程合入显式排除辰午酉亥自刑。'
+)
+
+# V5.5-S2：对齐多源合并实证 B13 定义：
+# 原局扶抑身强打分 compute_s56max_strength(pillars) > 0 AND 流年天干或流年地支本气为比肩/劫财。
+# 注意：该扶抑权重（天干[1,1,0,1]不计日主、地支[1,3,1.5,1]、3藏干0.6/0.3/0.1、
+# 巳藏干顺序丙戊庚）独立于 bazi_pan.py 既有旺衰定性，不改动原旺衰逻辑。
+S56MAX_HIDE_GANS: Dict[str, Tuple[str, ...]] = {
+    '子': ('癸',),
+    '丑': ('己', '癸', '辛'),
+    '寅': ('甲', '丙', '戊'),
+    '卯': ('乙',),
+    '辰': ('戊', '乙', '癸'),
+    '巳': ('丙', '戊', '庚'),
+    '午': ('丁', '己'),
+    '未': ('己', '丁', '乙'),
+    '申': ('庚', '壬', '戊'),
+    '酉': ('辛',),
+    '戌': ('戊', '辛', '丁'),
+    '亥': ('壬', '甲'),
+}
+S56MAX_HIDE_WEIGHTS: Dict[int, Tuple[float, ...]] = {
+    1: (1.0,),
+    2: (0.7, 0.3),
+    3: (0.6, 0.3, 0.1),
+}
+S56MAX_STEM_WEIGHTS: Tuple[float, float, float, float] = (1.0, 1.0, 0.0, 1.0)
+S56MAX_BRANCH_WEIGHTS: Tuple[float, float, float, float] = (1.0, 3.0, 1.5, 1.0)
+STRONG_BIJIE_LOSS_GUARDRAIL = (
+    '身强（对齐扶抑实证口径>0）逢流年天干或地支本气比肩/劫财提示当年破财或意外支出风险有所抬升；'
+    '须结合原局财星与大运吉凶联判，不可单条铁断破产。'
+    '若同年与 B9 男命流年干劫财重叠，按共振合并提示，不重复叠算。'
+)
+STRONG_BIJIE_LOSS_STATS_NOTE = (
+    '多源合并独立留出集(N=1,292人/308事件)通过BH校正(q=0.033)：'
+    'O/E=1.34 [1.14,1.56](单侧p=0.0014)，4个独立子库全同向(1.52x/1.16x/1.22x/1.67x)，'
+    '前/后1年安慰剂0.65/0.92；严格对齐扶抑身强>0且流年干或支本气比劫定义。'
+)
+
+# V5.5-K9：男命流年支破日支（6 对相破）
+DAY_BRANCH_PO_PAIRS: Dict[frozenset, str] = {
+    frozenset(('子', '酉')): '子酉相破',
+    frozenset(('卯', '午')): '卯午相破',
+    frozenset(('辰', '丑')): '辰丑相破',
+    frozenset(('未', '戌')): '未戌相破',
+    frozenset(('寅', '亥')): '寅亥相破',
+    frozenset(('巳', '申')): '巳申相破',
+}
+MALE_DAY_BRANCH_PO_GUARDRAIL = (
+    '男命流年支破日支提示当年事业波动、离岗/降职或破财风险有所抬升；'
+    '须结合大运体用与原局事业格局联判，不可单条铁断失业或破产。'
+    '仅限男命适用，女命不触发；遇巳申相破与 B1 巳申相刑同年重叠时按共振合并提示，不重复叠算。'
+)
+MALE_DAY_BRANCH_PO_STATS_NOTE = (
+    '跨3套独立样本留出集(187事件)通过BH校正(q<0.001)：'
+    'O/E=2.08 [1.38,3.01](发现1.63x)，3组独立子库留出全同向(1.72x/2.94x/3.88x)；'
+    '仅限男命适用，女命不触发。'
+)
+
 POS_NAMES = ('年', '月', '日', '时')
 PILLAR_CN_KEYS = ('年柱', '月柱', '日柱', '时柱')
 HIDE_GAN_WEIGHTS = {
@@ -530,6 +649,604 @@ def compute_sanxing_trigger(
             'p_value': 0.0002,
         },
         'guardrail': '三刑动态引动（排除原局已全）提示灾病/手术/破财风险抬升；OR<2.0属中弱乘数，须结合流福总阀与大运体用联判，不可单条铁断重灾。',
+    }
+
+
+def compute_day_branch_xing(
+    bazi_chart: Optional[Dict[str, Any]],
+    query_years: Optional[Union[int, Sequence[int]]] = None,
+    current_year: Optional[int] = None,
+    sanxing_years: Optional[Iterable[int]] = None,
+) -> Dict[str, Any]:
+    """
+    V5.4 辅助规则 B1：流年地支相刑日支（灾病/外伤/车祸中度风险抬升辅助信号）。
+    严格采用跨库验证的 7 组异支相刑：
+    子↔卯、寅↔巳、巳↔申、寅↔申、丑↔戌、戌↔未、丑↔未；显式排除辰/午/酉/亥自刑。
+    """
+    ctx = _extract_context(bazi_chart)
+    day_zhi = ctx['day_zhi']
+    evidence = {
+        'discovery_oe': 1.61,
+        'holdout_oe': 1.83,
+        'external_a_oe': 1.93,
+        'external_b_oe': 1.25,
+        'external_b_traffic_oe': 1.68,
+        'external_b_traffic_or': 1.85,
+        'external_b_traffic_p': 0.003,
+        'bh_q': 0.043,
+        'excludes_self_xing': True,
+    }
+    if not day_zhi:
+        return {
+            'rule_id': 'day_branch_xing',
+            'active': False,
+            'triggered': False,
+            'years': [],
+            'hits': [],
+            'evaluated_years': [],
+            'evaluated_scope': 'none',
+            'risk_domain': 'disaster/injury/traffic_accident',
+            'evidence_tier': 'validated_aux',
+            'stats_note': DAY_BRANCH_XING_STATS_NOTE,
+            'evidence': evidence,
+            'guardrail': DAY_BRANCH_XING_GUARDRAIL,
+        }
+
+    target_years, scope = _resolve_target_years(ctx, query_years=query_years, current_year=current_year)
+    if sanxing_years is None:
+        if ctx['has_pillars']:
+            sx = compute_sanxing_trigger(bazi_chart, query_years=query_years, current_year=current_year)
+            sanxing_year_set = {int(h['year']) for h in sx.get('hits', [])}
+        else:
+            sanxing_year_set = set()
+    else:
+        sanxing_year_set = {int(y) for y in sanxing_years}
+
+    hits: List[Dict[str, Any]] = []
+    for yr in target_years:
+        ln_gz, age = _lookup_liunian_gz_and_age(ctx['dayun_steps'], yr)
+        if len(ln_gz) < 2:
+            continue
+        ln_zhi = ln_gz[1]
+        pair = frozenset((day_zhi, ln_zhi))
+        if ln_zhi != day_zhi and pair in DAY_BRANCH_XING_PAIRS:
+            pair_name = DAY_BRANCH_XING_PAIRS[pair]
+            sx_overlap = yr in sanxing_year_set
+            if sx_overlap:
+                risk_note = (
+                    f'{yr}{ln_gz}流年支{ln_zhi}刑日支{day_zhi}({pair_name}；'
+                    '与同年三刑凑齐共振，合并提示灾病/外伤/交通出行风险，不重复叠算恐吓)'
+                )
+            else:
+                risk_note = (
+                    f'{yr}{ln_gz}流年支{ln_zhi}刑日支{day_zhi}({pair_name}：'
+                    '灾病/外伤/交通出行风险有所抬升)'
+                )
+            hits.append({
+                'year': yr,
+                'age': age,
+                'gz': ln_gz,
+                'day_zhi': day_zhi,
+                'ln_zhi': ln_zhi,
+                'pair_name': pair_name,
+                'sanxing_overlap': sx_overlap,
+                'risk_note': risk_note,
+            })
+
+    return {
+        'rule_id': 'day_branch_xing',
+        'active': bool(hits),
+        'triggered': bool(hits),
+        'years': [h['year'] for h in hits],
+        'hits': hits,
+        'evaluated_years': target_years,
+        'evaluated_scope': scope,
+        'risk_domain': 'disaster/injury/traffic_accident',
+        'evidence_tier': 'validated_aux',
+        'stats_note': DAY_BRANCH_XING_STATS_NOTE,
+        'evidence': evidence,
+        'guardrail': DAY_BRANCH_XING_GUARDRAIL,
+    }
+
+
+def compute_male_rob_wealth_year(
+    bazi_chart: Optional[Dict[str, Any]],
+    query_years: Optional[Union[int, Sequence[int]]] = None,
+    current_year: Optional[int] = None,
+) -> Dict[str, Any]:
+    """
+    V5.4 辅助规则 B9：男命流年天干见劫财（合作分财/意外支出/破财轻提示信号）。
+    仅限男命（性别为「男」或「乾造」）适用，女命不触发。
+    """
+    ctx = _extract_context(bazi_chart)
+    gender = ctx['gender']
+    day_gan = ctx['day_gan']
+    applicable = gender in ('男', '乾造')
+    evidence = {
+        'discovery_oe': 1.49,
+        'holdout_oe': 1.27,
+        'external_b_oe': 1.50,
+        'external_b_or': 1.51,
+        'external_b_p': 0.017,
+        'bh_q': 0.043,
+        'male_only': True,
+    }
+    if not applicable or not day_gan:
+        return {
+            'rule_id': 'male_rob_wealth_year',
+            'active': False,
+            'triggered': False,
+            'applicable': applicable,
+            'years': [],
+            'hits': [],
+            'evaluated_years': [],
+            'evaluated_scope': 'none',
+            'risk_domain': 'financial_loss/shared_wealth',
+            'evidence_tier': 'aux_hint',
+            'stats_note': MALE_ROB_WEALTH_STATS_NOTE,
+            'evidence': evidence,
+            'guardrail': MALE_ROB_WEALTH_GUARDRAIL,
+        }
+
+    target_years, scope = _resolve_target_years(ctx, query_years=query_years, current_year=current_year)
+    hits: List[Dict[str, Any]] = []
+    for yr in target_years:
+        ln_gz, age = _lookup_liunian_gz_and_age(ctx['dayun_steps'], yr)
+        if len(ln_gz) < 2:
+            continue
+        ln_gan = ln_gz[0]
+        gan_ss = get_shi_shen(day_gan, ln_gan)
+        if gan_ss == '劫财':
+            hits.append({
+                'year': yr,
+                'age': age,
+                'gz': ln_gz,
+                'day_gan': day_gan,
+                'ln_gan': ln_gan,
+                'shi_shen': gan_ss,
+                'risk_note': f'{yr}{ln_gz}男命流年干{ln_gan}见劫财（合作分财/意外支出/破财风险有所抬升）',
+            })
+
+    return {
+        'rule_id': 'male_rob_wealth_year',
+        'active': bool(hits),
+        'triggered': bool(hits),
+        'applicable': True,
+        'years': [h['year'] for h in hits],
+        'hits': hits,
+        'evaluated_years': target_years,
+        'evaluated_scope': scope,
+        'risk_domain': 'financial_loss/shared_wealth',
+        'evidence_tier': 'aux_hint',
+        'stats_note': MALE_ROB_WEALTH_STATS_NOTE,
+        'evidence': evidence,
+        'guardrail': MALE_ROB_WEALTH_GUARDRAIL,
+    }
+
+
+def compute_s56max_strength(pillars: Sequence[Any]) -> Optional[float]:
+    """
+    精确实现多源合并实证所使用的扶抑法身强弱打分公式。
+    权重：天干 [年1.0, 月1.0, 日0.0(不计日主), 时1.0]，地支 [年1.0, 月3.0, 日1.5, 时1.0]；
+    藏干按 1:(1.0)、2:(0.7,0.3)、3:(0.6,0.3,0.1) 分摊（巳藏干为丙戊庚）。
+    返回 score / total - 0.5；> 0 判定为扶抑实证身强，<= 0 为偏弱/中和不触发。
+    """
+    if not pillars or len(pillars) != 4:
+        return None
+    gz_list: List[Tuple[str, str]] = []
+    for p in pillars:
+        if isinstance(p, dict):
+            g = str(p.get('gan') or '')
+            z = str(p.get('zhi') or '')
+        elif isinstance(p, str) and len(p) >= 2:
+            g, z = p[0], p[1]
+        else:
+            return None
+        if g not in GAN_WX or z not in S56MAX_HIDE_GANS:
+            return None
+        gz_list.append((g, z))
+
+    day_wx = GAN_WX[gz_list[2][0]]
+    yin_wx = next(k for k, v in WX_GEN.items() if v == day_wx)
+    help_wx = {day_wx, yin_wx}
+
+    score = 0.0
+    total = 0.0
+    for idx, (g, z) in enumerate(gz_list):
+        if idx != 2:
+            w = S56MAX_STEM_WEIGHTS[idx]
+            total += w
+            if GAN_WX[g] in help_wx:
+                score += w
+        hgs = S56MAX_HIDE_GANS[z]
+        frs = S56MAX_HIDE_WEIGHTS[len(hgs)]
+        bw = S56MAX_BRANCH_WEIGHTS[idx]
+        for hg, fr in zip(hgs, frs):
+            w = bw * fr
+            total += w
+            if GAN_WX[hg] in help_wx:
+                score += w
+    if total <= 0.0:
+        return None
+    return score / total - 0.5
+
+
+def compute_day_branch_chong_xing_hai(
+    bazi_chart: Optional[Dict[str, Any]],
+    query_years: Optional[Union[int, Sequence[int]]] = None,
+    current_year: Optional[int] = None,
+    sanxing_years: Optional[Iterable[int]] = None,
+    b1_xing_years: Optional[Iterable[int]] = None,
+    k9_po_years: Optional[Iterable[int]] = None,
+) -> Dict[str, Any]:
+    """
+    V5.5 辅助规则 S1：流年支对日支相冲(6对)/相刑(7组异支，排除辰午酉亥自刑)/相害(6对)。
+    对应 s56max B01（472件，O/E=1.27，q=0.033，前/后1年 1.04/1.04），
+    提示当年灾病/手术/意外风险抬升；显式标注与 B1 刑日支、三刑凑齐及 K9 巳申相破的共振不叠算。
+    """
+    ctx = _extract_context(bazi_chart)
+    day_zhi = ctx['day_zhi']
+    evidence = {
+        'discovery_oe': 1.22,
+        'holdout_oe': 1.27,
+        'ci95': [1.10, 1.43],
+        'n_events': 472,
+        'p_one_sided': 0.0011,
+        'bh_q': 0.033,
+        'placebo_minus1': 1.04,
+        'placebo_plus1': 1.04,
+        'excludes_self_xing': True,
+    }
+    if not day_zhi:
+        return {
+            'rule_id': 'day_branch_chong_xing_hai',
+            'active': False,
+            'triggered': False,
+            'years': [],
+            'hits': [],
+            'evaluated_years': [],
+            'evaluated_scope': 'none',
+            'risk_domain': 'disaster/surgery/accident',
+            'evidence_tier': 'validated_aux',
+            'stats_note': DAY_BRANCH_CXH_STATS_NOTE,
+            'evidence': evidence,
+            'guardrail': DAY_BRANCH_CXH_GUARDRAIL,
+        }
+
+    target_years, scope = _resolve_target_years(ctx, query_years=query_years, current_year=current_year)
+    if sanxing_years is None:
+        if ctx['has_pillars']:
+            sx = compute_sanxing_trigger(bazi_chart, query_years=query_years, current_year=current_year)
+            sanxing_year_set = {int(h['year']) for h in sx.get('hits', [])}
+        else:
+            sanxing_year_set = set()
+    else:
+        sanxing_year_set = {int(y) for y in sanxing_years}
+
+    if b1_xing_years is None:
+        b1 = compute_day_branch_xing(
+            bazi_chart,
+            query_years=query_years,
+            current_year=current_year,
+            sanxing_years=sanxing_year_set,
+        )
+        b1_year_set = {int(y) for y in b1.get('years', [])}
+    else:
+        b1_year_set = {int(y) for y in b1_xing_years}
+
+    if k9_po_years is None:
+        k9 = compute_male_day_branch_po(
+            bazi_chart,
+            query_years=query_years,
+            current_year=current_year,
+            b1_xing_years=b1_year_set,
+        )
+        k9_year_set = {int(y) for y in k9.get('years', [])}
+    else:
+        k9_year_set = {int(y) for y in k9_po_years}
+
+    hits: List[Dict[str, Any]] = []
+    for yr in target_years:
+        ln_gz, age = _lookup_liunian_gz_and_age(ctx['dayun_steps'], yr)
+        if len(ln_gz) < 2:
+            continue
+        ln_zhi = ln_gz[1]
+        if ln_zhi == day_zhi:
+            # 显式排除同支及辰/午/酉/亥自刑
+            continue
+        pair = frozenset((day_zhi, ln_zhi))
+        relations: List[str] = []
+        pair_names: List[str] = []
+        if pair in DAY_BRANCH_CHONG_PAIRS:
+            relations.append('冲')
+            pair_names.append(DAY_BRANCH_CHONG_PAIRS[pair])
+        if pair in DAY_BRANCH_XING_PAIRS:
+            relations.append('刑')
+            pair_names.append(DAY_BRANCH_XING_PAIRS[pair])
+        if pair in DAY_BRANCH_HAI_PAIRS:
+            relations.append('害')
+            pair_names.append(DAY_BRANCH_HAI_PAIRS[pair])
+        if not relations:
+            continue
+
+        b1_overlap = (yr in b1_year_set) or ('刑' in relations)
+        sx_overlap = yr in sanxing_year_set
+        k9_overlap = (pair == frozenset(('巳', '申'))) and (yr in k9_year_set)
+        overlap_sources: List[str] = []
+        if b1_overlap:
+            overlap_sources.append('B1刑日支')
+        if sx_overlap:
+            overlap_sources.append('三刑凑齐')
+        if k9_overlap:
+            overlap_sources.append('K9男命巳申相破')
+
+        rel_str = '/'.join(pair_names)
+        if overlap_sources:
+            risk_note = (
+                f"{yr}{ln_gz}流年支{ln_zhi}与日支{day_zhi}{rel_str}（"
+                f"与{'/'.join(overlap_sources)}共振，合并提示灾病/手术/意外风险，不重复叠算恐吓）"
+            )
+        else:
+            risk_note = (
+                f"{yr}{ln_gz}流年支{ln_zhi}与日支{day_zhi}{rel_str}："
+                '灾病/手术/意外风险有所抬升（辅助提示，不可单条铁断重灾）'
+            )
+
+        hits.append({
+            'year': yr,
+            'age': age,
+            'gz': ln_gz,
+            'day_zhi': day_zhi,
+            'ln_zhi': ln_zhi,
+            'relations': relations,
+            'pair_names': pair_names,
+            'pair_name': rel_str,
+            'b1_xing_overlap': b1_overlap,
+            'sanxing_overlap': sx_overlap,
+            'k9_po_overlap': k9_overlap,
+            'overlap_sources': overlap_sources,
+            'has_overlap': bool(overlap_sources),
+            'risk_note': risk_note,
+        })
+
+    return {
+        'rule_id': 'day_branch_chong_xing_hai',
+        'active': bool(hits),
+        'triggered': bool(hits),
+        'years': [h['year'] for h in hits],
+        'hits': hits,
+        'evaluated_years': target_years,
+        'evaluated_scope': scope,
+        'risk_domain': 'disaster/surgery/accident',
+        'evidence_tier': 'validated_aux',
+        'stats_note': DAY_BRANCH_CXH_STATS_NOTE,
+        'evidence': evidence,
+        'guardrail': DAY_BRANCH_CXH_GUARDRAIL,
+    }
+
+
+def compute_strong_bijie_loss_year(
+    bazi_chart: Optional[Dict[str, Any]],
+    query_years: Optional[Union[int, Sequence[int]]] = None,
+    current_year: Optional[int] = None,
+    b9_years: Optional[Iterable[int]] = None,
+) -> Dict[str, Any]:
+    """
+    V5.5 辅助规则 S2：身强（扶抑实证口径 compute_s56max_strength(pillars) > 0）且流年比劫破财提示。
+    原局扶抑打分 > 0 AND 流年天干或流年地支本气十神为比肩/劫财。
+    与 B9（仅男命流年天干劫财）同年重叠时标 b9_overlap=True，按共振合并提示、不重复叠算。
+    """
+    ctx = _extract_context(bazi_chart)
+    day_gan = ctx['day_gan']
+    s56_strength = compute_s56max_strength(ctx['pillars']) if ctx['has_pillars'] else None
+    is_strong = bool(s56_strength is not None and s56_strength > 0.0)
+    evidence = {
+        'discovery_oe': 1.26,
+        'holdout_oe': 1.34,
+        'ci95': [1.14, 1.56],
+        'n_events': 308,
+        'p_one_sided': 0.0014,
+        'bh_q': 0.033,
+        'sub_corpus_oe': {'cohort_1': 1.52, 'cohort_2': 1.16, 'cohort_3': 1.22, 'cohort_4': 1.67},
+        'placebo_minus1': 0.65,
+        'placebo_plus1': 0.92,
+        'matches_stem_or_branch_main_qi': True,
+    }
+    if not is_strong or not day_gan:
+        return {
+            'rule_id': 'strong_bijie_loss_year',
+            'active': False,
+            'triggered': False,
+            'applicable': is_strong,
+            'is_strong_s56max': is_strong,
+            's56max_strength': round(s56_strength, 4) if s56_strength is not None else None,
+            'strength_definition': 's56max_fuyi_gt0',
+            'years': [],
+            'hits': [],
+            'evaluated_years': [],
+            'evaluated_scope': 'none',
+            'risk_domain': 'financial_loss',
+            'evidence_tier': 'validated_aux',
+            'stats_note': STRONG_BIJIE_LOSS_STATS_NOTE,
+            'evidence': evidence,
+            'guardrail': STRONG_BIJIE_LOSS_GUARDRAIL,
+        }
+
+    target_years, scope = _resolve_target_years(ctx, query_years=query_years, current_year=current_year)
+    if b9_years is None:
+        b9 = compute_male_rob_wealth_year(bazi_chart, query_years=query_years, current_year=current_year)
+        b9_year_set = {int(y) for y in b9.get('years', [])}
+    else:
+        b9_year_set = {int(y) for y in b9_years}
+
+    hits: List[Dict[str, Any]] = []
+    for yr in target_years:
+        ln_gz, age = _lookup_liunian_gz_and_age(ctx['dayun_steps'], yr)
+        if len(ln_gz) < 2:
+            continue
+        ln_gan, ln_zhi = ln_gz[0], ln_gz[1]
+        gan_ss = get_shi_shen(day_gan, ln_gan)
+        zhi_main_ss = get_zhi_main_shi_shen(day_gan, ln_zhi)
+        gan_hit = gan_ss in BI_JIE_SS
+        zhi_hit = zhi_main_ss in BI_JIE_SS
+        if not (gan_hit or zhi_hit):
+            continue
+
+        if gan_hit and zhi_hit:
+            match_pos = '干支'
+            match_desc = f'流年干{ln_gan}({gan_ss})与支{ln_zhi}本气({zhi_main_ss})'
+        elif gan_hit:
+            match_pos = '干'
+            match_desc = f'流年干{ln_gan}({gan_ss})'
+        else:
+            match_pos = '支'
+            match_desc = f'流年支{ln_zhi}本气({zhi_main_ss})'
+
+        b9_overlap = yr in b9_year_set
+        if b9_overlap:
+            risk_note = (
+                f'{yr}{ln_gz}身强逢{match_desc}（与B9男命劫财年共振，'
+                '合并提示破财/合作分财风险，不重复叠算）'
+            )
+        else:
+            risk_note = (
+                f'{yr}{ln_gz}身强逢{match_desc}：'
+                '破财/意外支出风险有所抬升（辅助提示，不可单条铁断破产）'
+            )
+
+        hits.append({
+            'year': yr,
+            'age': age,
+            'gz': ln_gz,
+            'day_gan': day_gan,
+            'ln_gan': ln_gan,
+            'ln_zhi': ln_zhi,
+            'ln_gan_ss': gan_ss,
+            'ln_zhi_main_ss': zhi_main_ss,
+            'match_pos': match_pos,
+            's56max_strength': round(s56_strength, 4),
+            'b9_overlap': b9_overlap,
+            'risk_note': risk_note,
+        })
+
+    return {
+        'rule_id': 'strong_bijie_loss_year',
+        'active': bool(hits),
+        'triggered': bool(hits),
+        'applicable': True,
+        'is_strong_s56max': True,
+        's56max_strength': round(s56_strength, 4),
+        'strength_definition': 's56max_fuyi_gt0',
+        'years': [h['year'] for h in hits],
+        'hits': hits,
+        'evaluated_years': target_years,
+        'evaluated_scope': scope,
+        'risk_domain': 'financial_loss',
+        'evidence_tier': 'validated_aux',
+        'stats_note': STRONG_BIJIE_LOSS_STATS_NOTE,
+        'evidence': evidence,
+        'guardrail': STRONG_BIJIE_LOSS_GUARDRAIL,
+    }
+
+
+def compute_male_day_branch_po(
+    bazi_chart: Optional[Dict[str, Any]],
+    query_years: Optional[Union[int, Sequence[int]]] = None,
+    current_year: Optional[int] = None,
+    b1_xing_years: Optional[Iterable[int]] = None,
+) -> Dict[str, Any]:
+    """
+    V5.5 辅助规则 K9：男命流年支破日支（事业波动/破财辅助提示）。
+    仅限男命（gender in ('男', '乾造')）适用，女命不触发；
+    严格采用 6 对相破定义：
+    子↔酉、卯↔午、辰↔丑、未↔戌、寅↔亥、巳↔申；
+    遇巳↔申与 B1 巳申相刑同年重叠时标 b1_xing_overlap=True，共振不重复叠算。
+    """
+    ctx = _extract_context(bazi_chart)
+    gender = ctx['gender']
+    day_zhi = ctx['day_zhi']
+    applicable = gender in ('男', '乾造')
+    evidence = {
+        'discovery_oe': 1.63,
+        'holdout_oe': 2.08,
+        'ci95': [1.38, 3.01],
+        'n_events': 187,
+        'p_one_sided_lt': 0.001,
+        'bh_q_lt': 0.001,
+        'sub_corpus_oe': {
+            'cohort_a_discovery': 1.79,
+            'cohort_a_holdout': 1.72,
+            'cohort_b_discovery': 1.67,
+            'cohort_b_holdout': 2.94,
+            'cohort_c_holdout': 3.88,
+        },
+        'male_only': True,
+    }
+    if not applicable or not day_zhi:
+        return {
+            'rule_id': 'male_day_branch_po',
+            'active': False,
+            'triggered': False,
+            'applicable': applicable,
+            'years': [],
+            'hits': [],
+            'evaluated_years': [],
+            'evaluated_scope': 'none',
+            'risk_domain': 'career_volatility/financial_loss',
+            'evidence_tier': 'validated_aux',
+            'stats_note': MALE_DAY_BRANCH_PO_STATS_NOTE,
+            'evidence': evidence,
+            'guardrail': MALE_DAY_BRANCH_PO_GUARDRAIL,
+        }
+
+    target_years, scope = _resolve_target_years(ctx, query_years=query_years, current_year=current_year)
+    b1_year_set = {int(y) for y in b1_xing_years} if b1_xing_years is not None else set()
+
+    hits: List[Dict[str, Any]] = []
+    for yr in target_years:
+        ln_gz, age = _lookup_liunian_gz_and_age(ctx['dayun_steps'], yr)
+        if len(ln_gz) < 2:
+            continue
+        ln_zhi = ln_gz[1]
+        pair = frozenset((day_zhi, ln_zhi))
+        if ln_zhi != day_zhi and pair in DAY_BRANCH_PO_PAIRS:
+            pair_name = DAY_BRANCH_PO_PAIRS[pair]
+            b1_overlap = (pair == frozenset(('巳', '申'))) or (yr in b1_year_set)
+            if b1_overlap:
+                risk_note = (
+                    f'{yr}{ln_gz}男命流年支{ln_zhi}破日支{day_zhi}({pair_name}；'
+                    '与B1巳申相刑共振，合并提示事业波动/破财与灾病风险，不重复叠算恐吓)'
+                )
+            else:
+                risk_note = (
+                    f'{yr}{ln_gz}男命流年支{ln_zhi}破日支{day_zhi}({pair_name}：'
+                    '事业波动/离岗降职或破财风险有所抬升，不可单条铁断失业或破产)'
+                )
+            hits.append({
+                'year': yr,
+                'age': age,
+                'gz': ln_gz,
+                'day_zhi': day_zhi,
+                'ln_zhi': ln_zhi,
+                'pair_name': pair_name,
+                'b1_xing_overlap': b1_overlap,
+                'risk_note': risk_note,
+            })
+
+    return {
+        'rule_id': 'male_day_branch_po',
+        'active': bool(hits),
+        'triggered': bool(hits),
+        'applicable': True,
+        'years': [h['year'] for h in hits],
+        'hits': hits,
+        'evaluated_years': target_years,
+        'evaluated_scope': scope,
+        'risk_domain': 'career_volatility/financial_loss',
+        'evidence_tier': 'validated_aux',
+        'stats_note': MALE_DAY_BRANCH_PO_STATS_NOTE,
+        'evidence': evidence,
+        'guardrail': MALE_DAY_BRANCH_PO_GUARDRAIL,
     }
 
 
@@ -1279,6 +1996,48 @@ def _format_prompt_block_compact(
     elif sx['excluded_natal_complete']:
         rule_bits.append(f"原局自全{'/'.join(sx['excluded_natal_complete'])}(不按动态三刑计)")
 
+    dbx = rules.get('day_branch_xing')
+    if dbx and dbx.get('active'):
+        yrs = '/'.join(str(y) for y in dbx['years'][:3])
+        overlap_tag = '(与三刑共振不叠算)' if any(h.get('sanxing_overlap') for h in dbx.get('hits', [])) else ''
+        rule_bits.append(f"刑日支引动({yrs}:防灾病外伤/交通出行){overlap_tag}")
+
+    mrw = rules.get('male_rob_wealth_year')
+    if mrw and mrw.get('active'):
+        yrs = '/'.join(str(y) for y in mrw['years'][:3])
+        rule_bits.append(f"男命劫财年({yrs}:防破财/合作分财)")
+
+    cxh = rules.get('day_branch_chong_xing_hai')
+    if cxh and cxh.get('active'):
+        cxh_hits = cxh.get('hits', [])
+        non_b1_hits = [h for h in cxh_hits if not h.get('b1_xing_overlap')]
+        ov_parts: List[str] = []
+        if any(h.get('b1_xing_overlap') for h in cxh_hits):
+            ov_parts.append('B1刑')
+        if any(h.get('sanxing_overlap') for h in cxh_hits):
+            ov_parts.append('三刑')
+        if any(h.get('k9_po_overlap') for h in cxh_hits):
+            ov_parts.append('K9破')
+        if non_b1_hits:
+            yrs = '/'.join(str(y) for y in cxh['years'][:3])
+            ov_tag = f"(与{'/'.join(ov_parts)}共振不叠算)" if ov_parts else ''
+            rule_bits.append(f"日支冲刑害({yrs}:防灾病意外){ov_tag}")
+        else:
+            yrs = '/'.join(str(y) for y in cxh['years'][:2])
+            rule_bits.append(f"日支冲刑害({yrs}:与{'/'.join(ov_parts)}共振不叠算)")
+
+    sbj = rules.get('strong_bijie_loss_year')
+    if sbj and sbj.get('active'):
+        yrs = '/'.join(str(y) for y in sbj['years'][:3])
+        ov_tag = '(与B9共振不叠算)' if any(h.get('b9_overlap') for h in sbj.get('hits', [])) else ''
+        rule_bits.append(f"身强比劫年({yrs}:防破财){ov_tag}")
+
+    mpo = rules.get('male_day_branch_po')
+    if mpo and mpo.get('active'):
+        yrs = '/'.join(str(y) for y in mpo['years'][:3])
+        ov_tag = '(与B1共振不叠算)' if any(h.get('b1_xing_overlap') for h in mpo.get('hits', [])) else ''
+        rule_bits.append(f"男命破日支({yrs}:防事业波动/破财){ov_tag}")
+
     lnc = rules['liunian_cai']
     if lnc['marriage_window_boost']:
         ys = '/'.join(str(x['year']) for x in lnc['marriage_boost_years'][:2])
@@ -1353,6 +2112,38 @@ def evaluate_calibrated_signals(
     ziwei_parsed = _parse_ziwei_summary(ziwei_summary)
 
     sanxing = compute_sanxing_trigger(bazi_chart, query_years=query_years, current_year=current_year)
+    sanxing_years = [h['year'] for h in sanxing['hits']]
+    day_branch_xing = compute_day_branch_xing(
+        bazi_chart,
+        query_years=query_years,
+        current_year=current_year,
+        sanxing_years=sanxing_years,
+    )
+    male_rob_wealth_year = compute_male_rob_wealth_year(
+        bazi_chart,
+        query_years=query_years,
+        current_year=current_year,
+    )
+    male_day_branch_po = compute_male_day_branch_po(
+        bazi_chart,
+        query_years=query_years,
+        current_year=current_year,
+        b1_xing_years=day_branch_xing['years'],
+    )
+    day_branch_chong_xing_hai = compute_day_branch_chong_xing_hai(
+        bazi_chart,
+        query_years=query_years,
+        current_year=current_year,
+        sanxing_years=sanxing_years,
+        b1_xing_years=day_branch_xing['years'],
+        k9_po_years=male_day_branch_po['years'],
+    )
+    strong_bijie_loss_year = compute_strong_bijie_loss_year(
+        bazi_chart,
+        query_years=query_years,
+        current_year=current_year,
+        b9_years=male_rob_wealth_year['years'],
+    )
     liunian_cai = compute_liunian_cai(bazi_chart, query_years=query_years, current_year=current_year)
     female_24_40 = compute_female_24_40_marriage_risk(bazi_chart, current_year=current_year)
     myths = compute_marriage_myth_guardrails(bazi_chart)
@@ -1362,6 +2153,11 @@ def evaluate_calibrated_signals(
 
     rules = {
         'sanxing_trigger': sanxing,
+        'day_branch_xing': day_branch_xing,
+        'male_rob_wealth_year': male_rob_wealth_year,
+        'day_branch_chong_xing_hai': day_branch_chong_xing_hai,
+        'strong_bijie_loss_year': strong_bijie_loss_year,
+        'male_day_branch_po': male_day_branch_po,
         'liunian_cai': liunian_cai,
         'female_24_40_marriage_risk': female_24_40,
         'marriage_myth_guardrails': myths,
@@ -1495,6 +2291,51 @@ def evaluate_calibrated_signals(
             'guardrail': sanxing['guardrail'],
             'details': sanxing,
         })
+    if day_branch_xing['active']:
+        rules_triggered.append({
+            'rule_id': 'day_branch_xing',
+            'category': 'dynamic_risk_aux',
+            'evidence_tier': day_branch_xing['evidence_tier'],
+            'summary': '；'.join(h['risk_note'] for h in day_branch_xing['hits'][:3]),
+            'guardrail': day_branch_xing['guardrail'],
+            'details': day_branch_xing,
+        })
+    if male_rob_wealth_year['active']:
+        rules_triggered.append({
+            'rule_id': 'male_rob_wealth_year',
+            'category': 'dynamic_wealth_hint',
+            'evidence_tier': male_rob_wealth_year['evidence_tier'],
+            'summary': '；'.join(h['risk_note'] for h in male_rob_wealth_year['hits'][:3]),
+            'guardrail': male_rob_wealth_year['guardrail'],
+            'details': male_rob_wealth_year,
+        })
+    if day_branch_chong_xing_hai['active']:
+        rules_triggered.append({
+            'rule_id': 'day_branch_chong_xing_hai',
+            'category': 'dynamic_risk_aux',
+            'evidence_tier': day_branch_chong_xing_hai['evidence_tier'],
+            'summary': '；'.join(h['risk_note'] for h in day_branch_chong_xing_hai['hits'][:3]),
+            'guardrail': day_branch_chong_xing_hai['guardrail'],
+            'details': day_branch_chong_xing_hai,
+        })
+    if strong_bijie_loss_year['active']:
+        rules_triggered.append({
+            'rule_id': 'strong_bijie_loss_year',
+            'category': 'dynamic_wealth_aux',
+            'evidence_tier': strong_bijie_loss_year['evidence_tier'],
+            'summary': '；'.join(h['risk_note'] for h in strong_bijie_loss_year['hits'][:3]),
+            'guardrail': strong_bijie_loss_year['guardrail'],
+            'details': strong_bijie_loss_year,
+        })
+    if male_day_branch_po['active']:
+        rules_triggered.append({
+            'rule_id': 'male_day_branch_po',
+            'category': 'dynamic_career_wealth_aux',
+            'evidence_tier': male_day_branch_po['evidence_tier'],
+            'summary': '；'.join(h['risk_note'] for h in male_day_branch_po['hits'][:3]),
+            'guardrail': male_day_branch_po['guardrail'],
+            'details': male_day_branch_po,
+        })
     if liunian_cai['triggered']:
         parts = []
         if liunian_cai['marriage_window_boost']:
@@ -1561,6 +2402,11 @@ def evaluate_calibrated_signals(
         'probabilities': probabilities,
         'extreme_gate': extreme_gate,
         'rules': rules,
+        'day_branch_xing': day_branch_xing,
+        'male_rob_wealth_year': male_rob_wealth_year,
+        'day_branch_chong_xing_hai': day_branch_chong_xing_hai,
+        'strong_bijie_loss_year': strong_bijie_loss_year,
+        'male_day_branch_po': male_day_branch_po,
         'rules_triggered': rules_triggered,
         'prompt_block_compact': prompt_block_compact,
     }
