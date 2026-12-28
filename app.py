@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-精琢 V1.0 · 八字与紫微天地人三盘 —— 莫奈印象派网页版
+精琢 V1.2.5 · 八字与紫微天地人三盘 —— 莫奈印象派网页版
 - 八字引擎：6tail/lunar-python
 - 紫微引擎：SylarLong/iztro（前端离线核心包，支持天地人三盘 + 自化 + 飞宫）
 - AI 解盘：支持阿里云百炼 Qwen（OpenAI 兼容流式 SSE）及自定义紫微断命法规则库
@@ -2431,7 +2431,7 @@ if __name__ == '__main__':
     port = int(os.environ.get('JINGZHUO_PORT') or os.environ.get('PORT') or 5050)
     print()
     print('=' * 60)
-    print('  精琢 V1.0 · 八字与紫微天地人三盘 + Qwen AI 合参解盘')
+    print('  精琢 V1.2.5 · 八字与紫微天地人三盘 + Qwen AI 合参解盘')
     print(f'  请用浏览器打开: http://{host}:{port}')
     print('=' * 60)
     print()

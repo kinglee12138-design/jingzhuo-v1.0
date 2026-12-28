@@ -421,7 +421,7 @@ class UxPlainModeFrontendAssetsTest(unittest.TestCase):
             'API 设置',
             'id="btnClearAiChat"',
             '清空对话',
-            '精琢 V1.0 印象派命理画卷 · 八字引擎',
+            '精琢 V1.2.5 印象派命理画卷 · 八字引擎',
         ):
             self.assertIn(required, html, f'index.html 缺少预期保留元素: {required}')
 
