@@ -105,7 +105,7 @@ class UxPlainModeBackendTest(unittest.TestCase):
                 '主概率走向',
                 '同源备选风险分支',
                 '近期关键节点',
-                '两条能落地的务实建议',
+                '务实建议（有依据才给）',
             ):
                 self.assertIn(required_token, sp_plain, f'mode={mode} 缺少大白话关键约束: {required_token}')
 
@@ -382,8 +382,8 @@ class UxPlainModeFrontendAssetsTest(unittest.TestCase):
         for required in (
             'name="ai_scope"',
             'id="aiScopeBoth"',
-            'style.css?v=15',
-            'app.js?v=26',
+            'style.css?v=22',
+            'app.js?v=40',
         ):
             self.assertIn(required, html, f'index.html 缺少预期标记: {required}')
 

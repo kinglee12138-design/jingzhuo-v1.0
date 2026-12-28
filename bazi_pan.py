@@ -6,9 +6,10 @@
 """
 
 from datetime import datetime
+import re
 from typing import Any, Dict, List, Optional, Tuple
 from lunar_python import EightChar, Lunar, LunarYear, Solar
-from lunar_python.util import LunarUtil
+from lunar_python.util import LunarUtil, SolarUtil
 
 # ===================================================================
 # 基础常量（与 6tail/lunar-python 保持完全一致）
@@ -131,6 +132,7 @@ def compute_bazi_analysis(
     wuxing: Dict[str, Any],
     relations: Dict[str, List[str]],
     da_yun_steps: List[Dict[str, Any]],
+    hour_known: bool = True,
 ) -> Dict[str, Any]:
     """
     基于 693 例实证与 GitHub 开源八字实战体系（跃渊 v1.8 / 盲派补缺开库）的确定性预计算：
@@ -141,6 +143,14 @@ def compute_bazi_analysis(
     - 每步大运与关键流年的精准锁年信号链（结婚/离婚/灾病/事业跳档）
     """
     pos_names = ['年', '月', '日', '时']
+    active_indices = [
+        idx for idx, p in enumerate(pillars_list)
+        if not (idx == 3 and not hour_known)
+        and not p.get('unknown')
+        and p.get('gan') in GAN_YIN_YANG
+        and p.get('zhi') in ZHI_YIN_YANG
+    ]
+    non_day_indices = [idx for idx in active_indices if idx != 2]
     day_p = pillars_list[2]
     year_p = pillars_list[0]
     day_gan, day_zhi = day_p['gan'], day_p['zhi']
@@ -161,7 +171,8 @@ def compute_bazi_analysis(
     yuqi_roots = []
     yin_roots = []
     tou_bi_yin = []
-    for idx, p in enumerate(pillars_list):
+    for idx in active_indices:
+        p = pillars_list[idx]
         if idx != 2 and p['shi_shen_gan'] in (BI_JIE_SS | YIN_XIAO_SS):
             tou_bi_yin.append(f"{pos_names[idx]}干{p['gan']}({p['shi_shen_gan']})")
         for c_idx, cg in enumerate(p['cang_gan_list']):
@@ -191,7 +202,8 @@ def compute_bazi_analysis(
     spouse_label = '财星(妻)' if gender == '男' else '官杀(夫)'
     spouse_positions = []
 
-    for idx, p in enumerate(pillars_list):
+    for idx in active_indices:
+        p = pillars_list[idx]
         if idx != 2:
             ss_ming.add(p['shi_shen_gan'])
             ss_all.add(p['shi_shen_gan'])
@@ -238,18 +250,18 @@ def compute_bazi_analysis(
 
     # 真·财多身弱：剔除得令或明印>=2 的伪财多身弱（686例实证：得令/多印组负债仅4.0%低于基线8.5%；真失令少印组15.6% vs 7.9%, p=0.154，仅作弱防杠杆提示）
     yin_ming_cnt = sum(
-        1 for i in (0, 1, 3) if pillars_list[i]['shi_shen_gan'] in YIN_XIAO_SS
+        1 for i in non_day_indices if pillars_list[i]['shi_shen_gan'] in YIN_XIAO_SS
     ) + sum(
-        1 for p in pillars_list if p['cang_gan_list'] and p['cang_gan_list'][0]['shi_shen'] in YIN_XIAO_SS
+        1 for i in active_indices if pillars_list[i]['cang_gan_list'] and pillars_list[i]['cang_gan_list'][0]['shi_shen'] in YIN_XIAO_SS
     )
     if not cong_gate and not has_benqi_root and not de_ling and yin_ming_cnt < 2 and cai_in_chart and help_pct < 42.0:
         cai_duo_shen_ruo = True
 
     # V5.1 新增：现代干部提拔 2×2 硬判据（统计年/月/时 3 天干 + 四支本气，共 7 字）
     guan_ming_cnt = sum(
-        1 for i in (0, 1, 3) if pillars_list[i]['shi_shen_gan'] in GUAN_SHA_SS
+        1 for i in non_day_indices if pillars_list[i]['shi_shen_gan'] in GUAN_SHA_SS
     ) + sum(
-        1 for p in pillars_list if p['cang_gan_list'] and p['cang_gan_list'][0]['shi_shen'] in GUAN_SHA_SS
+        1 for i in active_indices if pillars_list[i]['cang_gan_list'] and pillars_list[i]['cang_gan_list'][0]['shi_shen'] in GUAN_SHA_SS
     )
     if guan_ming_cnt >= 2 and yin_ming_cnt >= 2:
         guanyin_cadre_signal = '官印同现(科级以上干部提拔强信号 2.00x)'
@@ -259,7 +271,7 @@ def compute_bazi_analysis(
         guanyin_cadre_signal = ''
 
     # V5.1 新增：女命婚灾硬警报（仅限女命·身旺/中和偏旺且帮扶>=50% + 伤官透干 + 无财；严禁对男命输出）
-    shangguan_tou_gan = any(pillars_list[i]['shi_shen_gan'] == '伤官' for i in (0, 1, 3))
+    shangguan_tou_gan = any(pillars_list[i]['shi_shen_gan'] == '伤官' for i in non_day_indices)
     no_cai_all_cang = not (ss_all & CAI_SS)
     no_cai_benqi = not (ss_ming & CAI_SS)
     female_sw_sg_nocai = ''
@@ -274,12 +286,12 @@ def compute_bazi_analysis(
 
     # V2 新增：食伤透干或当令(月支本气) -> 经商/创业/自由业率 42.4% vs 32.4% (+10.0%)
     shishang_tou_or_ling = any(
-        pillars_list[i]['shi_shen_gan'] in SHI_SHANG_SS for i in (0, 1, 3)
+        pillars_list[i]['shi_shen_gan'] in SHI_SHANG_SS for i in non_day_indices
     ) or (month_main_ss in SHI_SHANG_SS)
 
     # V3 新增：官印双透天干(小富+仅3.1% vs 11.0%) / 印星透干(5.2% vs 13.2%)
-    yin_tou_gan = any(pillars_list[i]['shi_shen_gan'] in YIN_XIAO_SS for i in (0, 1, 3))
-    guan_tou_gan = any(pillars_list[i]['shi_shen_gan'] in GUAN_SHA_SS for i in (0, 1, 3))
+    yin_tou_gan = any(pillars_list[i]['shi_shen_gan'] in YIN_XIAO_SS for i in non_day_indices)
+    guan_tou_gan = any(pillars_list[i]['shi_shen_gan'] in GUAN_SHA_SS for i in non_day_indices)
     guanyin_both_tou = bool(yin_tou_gan and guan_tou_gan)
 
     # V3/V4.3 新增：分性别 24~40 岁大运夫妻宫破婚诀（女大运伏吟日支+12.6% / 区分当前年份是否尚未入运）
@@ -350,12 +362,19 @@ def compute_bazi_analysis(
     )
 
     # V4.2 新增：事业路线八字 2 真金信号（668例四关验证通过，留出集单调）
-    hour_p = pillars_list[3]
-    hour_gan_ss = hour_p['shi_shen_gan']
-    hour_zhi_main_ss = hour_p['cang_gan_list'][0]['shi_shen'] if hour_p['cang_gan_list'] else ''
+    hour_p = pillars_list[3] if len(pillars_list) > 3 else {}
+    hour_known_flag = bool(hour_known) and not bool(hour_p.get('unknown')) and (3 in active_indices)
+    hour_gan_ss = hour_p.get('shi_shen_gan', '') if hour_known_flag else ''
+    hour_zhi_main_ss = (
+        hour_p['cang_gan_list'][0]['shi_shen']
+        if (hour_known_flag and hour_p.get('cang_gan_list'))
+        else ''
+    )
     shishang_cai_ss = SHI_SHANG_SS | CAI_SS
     guanyin_ss = GUAN_SHA_SS | YIN_XIAO_SS
-    hour_shishang_cai = bool(hour_gan_ss in shishang_cai_ss and hour_zhi_main_ss in shishang_cai_ss)
+    hour_shishang_cai = bool(
+        hour_known_flag and hour_gan_ss in shishang_cai_ss and hour_zhi_main_ss in shishang_cai_ss
+    )
     day_zhi_guanyin = bool(day_zhi_main_ss in guanyin_ss)
 
     # V5.1 新增：婚期跨系统真金（18-42岁流年干支/本气透男财女官：475例O/E=1.33x, z=+5.67, p<10^-7；含藏干1.18x）
@@ -730,6 +749,7 @@ def compute_bazi_analysis(
         'marriage_spouse_tou_years': marriage_spouse_tou_years,
         'marriage_spouse_tou_cang_years': marriage_spouse_tou_cang_years,
         'parent_tomb_dayun': parent_tomb_dayun,
+        'hour_known': hour_known_flag,
         'hour_shishang_cai': hour_shishang_cai,
         'day_zhi_guanyin': day_zhi_guanyin,
         'dy24_40_fuyin': dy24_40_fuyin,
@@ -758,11 +778,18 @@ def format_bazi_ai_digest(chart: Dict[str, Any]) -> str:
     if not ba:
         return ''
     gender = chart.get('性别', '男')
+    hour_known = (chart.get('hour_known', True) is not False) and (ba.get('hour_known', True) is not False)
     lines = ['【精密八字 V5.1 严苛打假实证预计算（全项过控混杂+Bootstrap 95%CI · 零伪信号）】']
+    if not hour_known:
+        lines.append(
+            '- ⚠️ 时辰未提供说明: 时柱、命宫、身宫均标记为不确定（绝不可按占位时刻推演时柱）；'
+            '以下原局旺衰/喜用/缺星仅基于年月日三柱粗估，若实为23点后晚子时，日柱可能顺延一日。'
+        )
     roots_str = '、'.join(ba['benqi_roots']) if ba['benqi_roots'] else '无本气根'
     yuqi_str = '、'.join(ba['yuqi_roots']) if ba['yuqi_roots'] else '无'
+    strength_suffix = '（仅前三柱估算，缺时柱不可定论）' if not hour_known else ''
     lines.append(
-        f"- 旺衰与根气: {ba['strength']}（帮扶{ba['help_pct']}% vs 克泄耗{ba['drain_pct']}% | "
+        f"- 旺衰与根气: {ba['strength']}{strength_suffix}（帮扶{ba['help_pct']}% vs 克泄耗{ba['drain_pct']}% | "
         f"{'得令' if ba['de_ling'] else '失令'} | 本气根:[{roots_str}] | 余气根:[{yuqi_str}]）"
     )
     lines.append(f"- 喜用神参考: {ba['xiyong_hint']}")
@@ -795,14 +822,17 @@ def format_bazi_ai_digest(chart: Dict[str, Any]) -> str:
 
     pillars_for_digest = chart.get('pillars_list') or []
     hour_p = pillars_for_digest[3] if len(pillars_for_digest) >= 4 else {}
-    hour_gz_str = hour_p.get('pillar', '')
-    hour_gan_ss = hour_p.get('shi_shen_gan', '')
-    hour_zhi_ss = hour_p['cang_gan_list'][0]['shi_shen'] if hour_p.get('cang_gan_list') else ''
-    h_career_str = (
-        f"时柱食伤财[门户自主](-1, 触发:{hour_gz_str}={hour_gan_ss}/{hour_zhi_ss}, 稳岗-15.7%/留出-14.6%, 铁饭碗vs经商-20.6%/留出-18.4%)"
-        if ba.get('hour_shishang_cai')
-        else f"时柱食伤财[门户自主](0, 未触发:{hour_gz_str}={hour_gan_ss}/{hour_zhi_ss})"
-    )
+    if not hour_known or hour_p.get('unknown'):
+        h_career_str = '时柱食伤财[门户自主](不确定，时辰未提供，未参与判定)'
+    else:
+        hour_gz_str = hour_p.get('pillar', '')
+        hour_gan_ss = hour_p.get('shi_shen_gan', '')
+        hour_zhi_ss = hour_p['cang_gan_list'][0]['shi_shen'] if hour_p.get('cang_gan_list') else ''
+        h_career_str = (
+            f"时柱食伤财[门户自主](-1, 触发:{hour_gz_str}={hour_gan_ss}/{hour_zhi_ss}, 稳岗-15.7%/留出-14.6%, 铁饭碗vs经商-20.6%/留出-18.4%)"
+            if ba.get('hour_shishang_cai')
+            else f"时柱食伤财[门户自主](0, 未触发:{hour_gz_str}={hour_gan_ss}/{hour_zhi_ss})"
+        )
     d_career_str = (
         f"日支坐官杀或印(+1, 触发:日支本气={ba['day_zhi_main_ss']}, 稳岗+9.8%/留出+4.4%)"
         if ba.get('day_zhi_guanyin')
@@ -989,12 +1019,14 @@ def compute_liuyue_for_year(year: int, day_gan: str, year_gan_zhi: str = '') -> 
 
 
 def _analyze_wuxing(pillars_list: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """统计本命四柱的五行数量（明字8字）与含藏干加权分布。"""
+    """统计本命四柱的五行数量（明字8字；时辰未提供时仅计前三柱）与含藏干加权分布。"""
     raw_counts = {wx: 0 for wx in WU_XING_ORDER}
     weighted = {wx: 0.0 for wx in WU_XING_ORDER}
 
     for idx, p in enumerate(pillars_list):
-        # 明字统计（天干 + 地支 = 8字）
+        if p.get('unknown') or p.get('gan_wx') not in raw_counts or p.get('zhi_wx') not in raw_counts:
+            continue
+        # 明字统计（天干 + 地支）
         raw_counts[p['gan_wx']] += 1
         raw_counts[p['zhi_wx']] += 1
 
@@ -1004,7 +1036,8 @@ def _analyze_wuxing(pillars_list: List[Dict[str, Any]]) -> Dict[str, Any]:
         cang = p['cang_gan_list']
         weights = HIDE_GAN_WEIGHTS.get(len(cang), [1.0 / max(len(cang), 1)] * len(cang))
         for item, w in zip(cang, weights):
-            weighted[item['wx']] += zhi_factor * w
+            if item.get('wx') in weighted:
+                weighted[item['wx']] += zhi_factor * w
 
     total_weight = sum(weighted.values()) or 1.0
     items = []
@@ -1031,8 +1064,12 @@ def _analyze_wuxing(pillars_list: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def _analyze_relations(pillars_list: List[Dict[str, Any]]) -> Dict[str, List[str]]:
-    """分析四柱天干五合、地支六合/六冲/三合/三会/相刑/相害。"""
+    """分析四柱天干五合、地支六合/六冲/三合/三会/相刑/相害（自动跳过未知时柱）。"""
     names = ['年', '月', '日', '时']
+    active_idx = [
+        i for i, p in enumerate(pillars_list)
+        if not p.get('unknown') and p.get('gan') in GAN_YIN_YANG and p.get('zhi') in ZHI_YIN_YANG
+    ]
     gans = [p['gan'] for p in pillars_list]
     zhis = [p['zhi'] for p in pillars_list]
 
@@ -1044,8 +1081,10 @@ def _analyze_relations(pillars_list: List[Dict[str, Any]]) -> Dict[str, List[str
     seen = set()
 
     # 天干五合
-    for i in range(4):
-        for j in range(i + 1, 4):
+    for pos_a in range(len(active_idx)):
+        i = active_idx[pos_a]
+        for pos_b in range(pos_a + 1, len(active_idx)):
+            j = active_idx[pos_b]
             pair = frozenset((gans[i], gans[j]))
             if pair in GAN_WU_HE:
                 label = f'{names[i]}{names[j]} · {GAN_WU_HE[pair]}'
@@ -1054,7 +1093,7 @@ def _analyze_relations(pillars_list: List[Dict[str, Any]]) -> Dict[str, List[str
                     gan_rels.append(label)
 
     # 地支三合、三会
-    zhi_set = set(zhis)
+    zhi_set = {zhis[i] for i in active_idx}
     for group, desc in ZHI_SAN_HE:
         if group.issubset(zhi_set):
             zhi_he.append(desc)
@@ -1063,8 +1102,10 @@ def _analyze_relations(pillars_list: List[Dict[str, Any]]) -> Dict[str, List[str
             zhi_he.append(desc)
 
     # 地支两两关系
-    for i in range(4):
-        for j in range(i + 1, 4):
+    for pos_a in range(len(active_idx)):
+        i = active_idx[pos_a]
+        for pos_b in range(pos_a + 1, len(active_idx)):
+            j = active_idx[pos_b]
             z1, z2 = zhis[i], zhis[j]
             pos = f'{names[i]}{names[j]}'
             pair = frozenset((z1, z2))
@@ -1091,6 +1132,58 @@ def _analyze_relations(pillars_list: List[Dict[str, Any]]) -> Dict[str, List[str
 # 主排盘函数（使用 6tail/lunar-python）
 # ===================================================================
 
+def _is_valid_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool)
+
+
+def _translate_lunar_python_error(
+    exc: Exception,
+    *,
+    is_lunar: bool,
+    year: int,
+    month: int,
+    day: int,
+    is_leap_month: bool = False,
+) -> str:
+    """将 lunar-python 抛出的英文日期/时间异常统一转译为清晰中文提示。"""
+    msg = str(exc).strip()
+    low = msg.lower()
+    if any(k in low for k in ('wrong hour', 'wrong minute', 'wrong second')):
+        return '出生时间无效：小时须在 0–23 之间，分钟与秒数须在 0–59 之间，请检查后重试'
+
+    if is_lunar:
+        m_days = re.search(r'only\s+(\d+)\s+days', low)
+        leap_prefix = '闰' if is_leap_month else ''
+        if m_days:
+            max_days = m_days.group(1)
+            return f'农历日期无效：{year}年{leap_prefix}{abs(month)}月只有{max_days}天，没有{day}日，请检查后重试'
+        if 'wrong lunar year' in low or 'wrong month' in low:
+            return f'农历日期无效：{year}年{leap_prefix}{abs(month)}月不存在，请检查月份、日期及闰月设置'
+        if 'lunar day must' in low or 'wrong day' in low:
+            return f'农历日期无效：日期 {day} 日无效，请检查月份、日期及闰月设置'
+        if 'wrong year' in low:
+            return f'农历日期无效：年份 {year} 超出支持范围，请检查后重试'
+        return '农历日期无效：请检查月份、日期及闰月设置'
+
+    if 'wrong solar year 1582 month 10' in low:
+        return '公历日期无效：1582年10月5日至14日因格里高利历改历不存在，请检查后重试'
+    if 'wrong month' in low:
+        return f'公历日期无效：月份 {month} 无效，请输入 1–12 月'
+    if 'wrong day' in low:
+        if _is_valid_int(year) and _is_valid_int(month) and 1 <= month <= 12:
+            if _is_valid_int(day) and day < 1:
+                return f'公历日期无效：日期不能为 {day} 日，请输入 1 日及以上的有效日期'
+            try:
+                max_days = SolarUtil.getDaysOfMonth(year, month)
+                return f'公历日期无效：{year}年{month}月没有{day}日（当月共{max_days}天），请检查后重试'
+            except Exception:
+                pass
+        return f'公历日期无效：{year}年{month}月{day}日不存在，请检查后重试'
+    if 'wrong year' in low:
+        return f'公历日期无效：年份 {year} 超出支持范围，请检查后重试'
+    return f'公历日期无效：{year}年{month}月{day}日不可排盘，请检查后重试'
+
+
 def pa_pan(
     gender: str,
     year: int,
@@ -1107,31 +1200,97 @@ def pa_pan(
     yun_sect: int = 1,
     name: str = '',
     include_liuyue: bool = True,
+    hour_known: bool = True,
 ) -> Dict[str, Any]:
     """
     执行八字排盘，返回结构化排盘数据（同时兼容旧版字段名与新版前端渲染字段）。
+    当 hour_known=False 时，内部仅用 12:00 占位推导年月日柱与大运，绝不输出假时柱/假午时/假命宫/假身宫。
     """
     if gender not in ('男', '女'):
         raise ValueError('性别必须为「男」或「女」')
 
-    if not (0 <= hour <= 23 and 0 <= minute <= 59 and 0 <= second <= 59):
-        raise ValueError('时分秒超出有效范围')
+    if not _is_valid_int(year) or year < 1 or year > 9999:
+        raise ValueError(f'年份无效：{year}，请输入 1–9999 之间的有效年份')
+
+    eff_hour_known = bool(hour_known)
+    calc_hour = 12 if not eff_hour_known else hour
+    calc_minute = 0 if not eff_hour_known else minute
+    calc_second = 0 if not eff_hour_known else second
+
+    if not _is_valid_int(calc_hour) or not (0 <= calc_hour <= 23):
+        raise ValueError(f'出生小时无效：{hour}，请输入 0–23 之间的整数')
+    if not _is_valid_int(calc_minute) or not (0 <= calc_minute <= 59):
+        raise ValueError(f'出生分钟无效：{minute}，请输入 0–59 之间的整数')
+    if not _is_valid_int(calc_second) or not (0 <= calc_second <= 59):
+        raise ValueError(f'出生秒数无效：{second}，请输入 0–59 之间的整数')
 
     if is_lunar:
         lm = lunar_month if lunar_month else month
         ld = lunar_day if lunar_day else day
+        if not _is_valid_int(lm) or not (1 <= lm <= 12):
+            raise ValueError(f'农历日期无效：月份 {lm} 无效，请输入 1–12 月并检查闰月设置')
+        if not _is_valid_int(ld) or not (1 <= ld <= 30):
+            raise ValueError(f'农历日期无效：日期 {ld} 日无效，农历每月为 1–29 或 1–30 日，请检查后重试')
         if is_leap_month:
-            actual_leap = get_leap_month(year)
+            try:
+                actual_leap = get_leap_month(year)
+            except Exception as exc:
+                raise ValueError(
+                    _translate_lunar_python_error(
+                        exc, is_lunar=True, year=year, month=lm, day=ld, is_leap_month=True
+                    )
+                ) from exc
             if actual_leap != abs(lm):
                 if actual_leap == 0:
-                    raise ValueError(f'农历 {year} 年没有闰月')
+                    raise ValueError(f'农历 {year} 年没有闰月，请检查月份、日期及闰月设置')
                 raise ValueError(f'农历 {year} 年的闰月是闰{actual_leap}月，不是闰{abs(lm)}月')
             lm = -abs(lm)
-        lunar = Lunar.fromYmdHms(year, lm, ld, hour, minute, second)
-        solar = lunar.getSolar()
+        try:
+            lunar_year_obj = LunarYear.fromYear(year)
+            lunar_month_obj = lunar_year_obj.getMonth(lm)
+        except Exception as exc:
+            raise ValueError(
+                _translate_lunar_python_error(
+                    exc, is_lunar=True, year=year, month=abs(lm), day=ld, is_leap_month=is_leap_month
+                )
+            ) from exc
+        if lunar_month_obj is None:
+            leap_prefix = '闰' if is_leap_month else ''
+            raise ValueError(f'农历日期无效：{year}年{leap_prefix}{abs(lm)}月不存在，请检查月份、日期及闰月设置')
+        max_ld = lunar_month_obj.getDayCount()
+        if ld > max_ld:
+            leap_prefix = '闰' if is_leap_month else ''
+            raise ValueError(f'农历日期无效：{year}年{leap_prefix}{abs(lm)}月只有{max_ld}天，没有{ld}日，请检查后重试')
+        try:
+            lunar = Lunar.fromYmdHms(year, lm, ld, calc_hour, calc_minute, calc_second)
+            solar = lunar.getSolar()
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError(
+                _translate_lunar_python_error(
+                    exc, is_lunar=True, year=year, month=abs(lm), day=ld, is_leap_month=is_leap_month
+                )
+            ) from exc
     else:
-        solar = Solar.fromYmdHms(year, month, day, hour, minute, second)
-        lunar = solar.getLunar()
+        if not _is_valid_int(month) or not (1 <= month <= 12):
+            raise ValueError(f'公历日期无效：月份 {month} 无效，请输入 1–12 月')
+        if not _is_valid_int(day) or day < 1:
+            raise ValueError(f'公历日期无效：日期不能为 {day} 日，请输入 1 日及以上的有效日期')
+        if year == 1582 and month == 10 and 4 < day < 15:
+            raise ValueError('公历日期无效：1582年10月5日至14日因格里高利历改历不存在，请检查后重试')
+        max_day = SolarUtil.getDaysOfMonth(year, month)
+        if day > max_day:
+            raise ValueError(f'公历日期无效：{year}年{month}月没有{day}日（当月共{max_day}天），请检查后重试')
+        try:
+            solar = Solar.fromYmdHms(year, month, day, calc_hour, calc_minute, calc_second)
+            lunar = solar.getLunar()
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError(
+                _translate_lunar_python_error(exc, is_lunar=False, year=year, month=month, day=day)
+            ) from exc
 
     ec = lunar.getEightChar()
     ec.setSect(1 if sect == 1 else 2)
@@ -1175,6 +1334,34 @@ def pa_pan(
     shi_shen_legacy: Dict[str, str] = {}
 
     for cn_name, key, gan, zhi, gz, ss_gan, hide_gans, ss_zhis, di_shi, nayin, xun, xun_kong in pillar_specs:
+        if key == 'time' and not eff_hour_known:
+            p_obj = {
+                'key': key,
+                'name': cn_name,
+                'gan': '未知',
+                'zhi': '未知',
+                'pillar': '未知',
+                'gan_wx': '',
+                'zhi_wx': '',
+                'gan_yy': '',
+                'zhi_yy': '',
+                'shi_shen_gan': '不确定',
+                'cang_gan': '不确定（时辰未提供）',
+                'cang_gan_list': [],
+                'di_shi': '未知',
+                'zi_zuo': '未知',
+                'nayin': '不确定',
+                'xun': '',
+                'xun_kong': '未知',
+                'is_day_master': False,
+                'unknown': True,
+            }
+            pillars_dict[cn_name] = p_obj
+            pillars_list.append(p_obj)
+            shi_shen_legacy[f'{cn_name}天干'] = '不确定（时辰未提供）'
+            shi_shen_legacy[f'{cn_name}地支'] = '不确定（时辰未提供）'
+            continue
+
         cang_list = []
         for i, hg in enumerate(hide_gans):
             role = HIDE_GAN_ROLES[i] if i < len(HIDE_GAN_ROLES) else '余气'
@@ -1222,14 +1409,28 @@ def pa_pan(
         'next_time': next_jie.getSolar().toYmdHms(),
     }
 
-    # 四辅助宫（胎元、胎息、命宫、身宫）
-    extra_palaces = [
-        {'label': '胎元', 'gan_zhi': ec.getTaiYuan(), 'nayin': ec.getTaiYuanNaYin()},
-        {'label': '胎息', 'gan_zhi': ec.getTaiXi(), 'nayin': ec.getTaiXiNaYin()},
-        {'label': '命宫', 'gan_zhi': ec.getMingGong(), 'nayin': ec.getMingGongNaYin()},
-        {'label': '身宫', 'gan_zhi': ec.getShenGong(), 'nayin': ec.getShenGongNaYin()},
-    ]
+    # 四辅助宫（胎元、胎息、命宫、身宫；时辰未提供时命宫/身宫标记为不确定）
+    if eff_hour_known:
+        extra_palaces = [
+            {'label': '胎元', 'gan_zhi': ec.getTaiYuan(), 'nayin': ec.getTaiYuanNaYin()},
+            {'label': '胎息', 'gan_zhi': ec.getTaiXi(), 'nayin': ec.getTaiXiNaYin()},
+            {'label': '命宫', 'gan_zhi': ec.getMingGong(), 'nayin': ec.getMingGongNaYin()},
+            {'label': '身宫', 'gan_zhi': ec.getShenGong(), 'nayin': ec.getShenGongNaYin()},
+        ]
+    else:
+        extra_palaces = [
+            {'label': '胎元', 'gan_zhi': ec.getTaiYuan(), 'nayin': ec.getTaiYuanNaYin()},
+            {'label': '胎息', 'gan_zhi': ec.getTaiXi(), 'nayin': ec.getTaiXiNaYin()},
+            {'label': '命宫', 'gan_zhi': '不确定（时辰未提供）', 'nayin': '不确定', 'unknown': True},
+            {'label': '身宫', 'gan_zhi': '不确定（时辰未提供）', 'nayin': '不确定', 'unknown': True},
+        ]
     for ep in extra_palaces:
+        if ep.get('unknown'):
+            ep['gan'] = ''
+            ep['zhi'] = ''
+            ep['gan_wx'] = ''
+            ep['zhi_wx'] = ''
+            continue
         gz = ep['gan_zhi']
         ep['gan'] = gz[0] if len(gz) >= 2 else ''
         ep['zhi'] = gz[1] if len(gz) >= 2 else ''
@@ -1318,12 +1519,20 @@ def pa_pan(
         start_desc_parts.append(f'{yun.getStartHour()}小时')
     start_desc = ''.join(start_desc_parts) if start_desc_parts else '即时'
 
-    # 农历可读字符串
+    # 农历可读字符串（时辰未提供时严禁输出 12:00 / 午时占位）
     lunar_month_str = lunar.getMonthInChinese()
     lunar_day_str = lunar.getDayInChinese()
     lunar_time_zhi = lunar.getTimeZhi()
-    lunar_readable = f'{lunar.getYear()}年 {lunar_month_str}月{lunar_day_str} {lunar_time_zhi}时'
-    solar_readable = f'{solar.getYear()}年{solar.getMonth():02d}月{solar.getDay():02d}日 {solar.getHour():02d}:{solar.getMinute():02d}'
+    if eff_hour_known:
+        lunar_readable = f'{lunar.getYear()}年 {lunar_month_str}月{lunar_day_str} {lunar_time_zhi}时'
+        lunar_full_str = f'{lunar.getYearInGanZhiExact()}年 {lunar_month_str}月{lunar_day_str} {lunar_time_zhi}时'
+        solar_readable = f'{solar.getYear()}年{solar.getMonth():02d}月{solar.getDay():02d}日 {solar.getHour():02d}:{solar.getMinute():02d}'
+        solar_iso_str = solar.toYmdHms()
+    else:
+        lunar_readable = f'{lunar.getYear()}年 {lunar_month_str}月{lunar_day_str}（时辰未提供）'
+        lunar_full_str = f'{lunar.getYearInGanZhiExact()}年 {lunar_month_str}月{lunar_day_str}（时辰未提供）'
+        solar_readable = f'{solar.getYear()}年{solar.getMonth():02d}月{solar.getDay():02d}日（时辰未提供）'
+        solar_iso_str = solar.toYmd()
 
     wuxing_analysis = _analyze_wuxing(pillars_list)
     relations = _analyze_relations(pillars_list)
@@ -1333,6 +1542,7 @@ def pa_pan(
         wuxing=wuxing_analysis,
         relations=relations,
         da_yun_steps=da_yun_steps,
+        hour_known=eff_hour_known,
     )
 
     da_yun_data = {
@@ -1353,6 +1563,8 @@ def pa_pan(
     result = {
         # 兼容字段
         '性别': gender,
+        'hour_known': eff_hour_known,
+        '时辰不确定': not eff_hour_known,
         '公历': solar_readable,
         '农历': lunar_readable,
         '农历年': f'{lunar.getYearInGanZhiExact()}年 ({lunar.getYear()}年)',
@@ -1372,10 +1584,11 @@ def pa_pan(
             'name': name.strip() or '无名氏',
             'gender': gender,
             'zao': zao_label,
+            'hour_known': eff_hour_known,
             'solar_str': solar_readable,
-            'solar_iso': solar.toYmdHms(),
+            'solar_iso': solar_iso_str,
             'lunar_str': lunar_readable,
-            'lunar_full': f'{lunar.getYearInGanZhiExact()}年 {lunar_month_str}月{lunar_day_str} {lunar_time_zhi}时',
+            'lunar_full': lunar_full_str,
             'week': f'星期{WEEK_MAP[solar.getWeek()]}',
             'zodiac': lunar.getYearShengXiaoExact(),
             'constellation': f'{solar.getXingZuo()}座',
@@ -1402,28 +1615,41 @@ def format_result(r: Dict[str, Any]) -> str:
     meta = r['meta']
     dy = r['大运']
     jq = r['jie_qi']
+    hour_known = r.get('hour_known', meta.get('hour_known', True)) is not False
     lines = []
     lines.append('=' * 66)
     lines.append(f"  八字命盘（{meta['zao']} · {meta['name']}）  [引擎: 6tail/lunar-python]")
     lines.append('=' * 66)
     lines.append(f"  公历: {meta['solar_str']}  {meta['week']}  {meta['constellation']}")
     lines.append(f"  农历: {meta['lunar_full']}  生肖: {meta['zodiac']}")
+    if not hour_known:
+        lines.append('  提示: 出生时辰未提供，时柱/命宫/身宫标记为不确定；若实为23点后晚子时，日柱可能顺延一日。')
     lines.append(f"  节气: {jq['prev_name']}({jq['prev_time']})  →  {jq['next_name']}({jq['next_time']})")
     lines.append(f"  日主: {r['日主']['天干']}({r['日主']['阴阳']}{r['日主']['五行']})")
     lines.append('-' * 66)
     lines.append(f"  {'柱位':<6}{'主星':<6}{'天干':<4}{'地支':<4}{'纳音':<8}{'星运':<6}{'空亡':<6}{'藏干(十神)'}")
     lines.append('-' * 66)
     for p in r['pillars_list']:
+        if p.get('unknown') or (p.get('key') == 'time' and not hour_known):
+            lines.append(f"  {p['name']:<6}不确定（时辰未提供）")
+            continue
         cg = ' '.join(f"{c['gan']}({c['shi_shen']})" for c in p['cang_gan_list'])
         lines.append(
             f"  {p['name']:<6}{p['shi_shen_gan']:<6}{p['gan']}({p['gan_wx']}) "
             f"{p['zhi']}({p['zhi_wx']}) {p['nayin']:<8}{p['di_shi']:<6}{p['xun_kong']:<6}{cg}"
         )
     lines.append('-' * 66)
-    ep_str = '   '.join(f"{ep['label']}:{ep['gan_zhi']}({ep['nayin']})" for ep in r['extra_palaces'])
+    ep_parts = []
+    for ep in r['extra_palaces']:
+        if ep.get('unknown'):
+            ep_parts.append(f"{ep['label']}:不确定（时辰未提供）")
+        else:
+            ep_parts.append(f"{ep['label']}:{ep['gan_zhi']}({ep['nayin']})")
+    ep_str = '   '.join(ep_parts)
     lines.append(f"  {ep_str}")
     wx_str = '   '.join(f"{x['element']}:{x['count']}({x['percent']}%)" for x in r['wuxing']['items'])
-    lines.append(f"  五行分布: {wx_str}")
+    wx_note = '（仅前三柱统计，不含未知时柱）' if not hour_known else ''
+    lines.append(f"  五行分布: {wx_str}{wx_note}")
     lines.append('=' * 66)
     lines.append(f"  大运: {dy['direction']} | {dy['start_desc']} | 交运日期: {dy['start_solar_date']}")
     lines.append('-' * 66)

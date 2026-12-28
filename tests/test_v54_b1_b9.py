@@ -167,9 +167,9 @@ class V54DayBranchXingB1Test(unittest.TestCase):
         self.assertTrue(dbx['hits'][0]['sanxing_overlap'])
         self.assertIn('共振', dbx['hits'][0]['risk_note'])
         self.assertIn('不重复叠算恐吓', dbx['hits'][0]['risk_note'])
-        self.assertIn('刑日支引动(2016:防灾病外伤/交通出行)', ev['prompt_block_compact'])
+        self.assertIn('刑日支引动(2016:仅限灾病外伤/交通出行,不外推婚恋)', ev['prompt_block_compact'])
         self.assertIn('与三刑共振不叠算', ev['prompt_block_compact'])
-        self.assertLessEqual(len(ev['prompt_block_compact']), 450)
+        self.assertLessEqual(len(ev['prompt_block_compact']), 520)
 
 
 class V54MaleRobWealthB9Test(unittest.TestCase):
@@ -277,9 +277,9 @@ class V54BackwardsCompatAndPromptDigestTest(unittest.TestCase):
 
         # 3) 摘要文本格式精确命中、<=450字、零禁用词
         digest = ev['prompt_block_compact']
-        self.assertIn('刑日支引动(2023:防灾病外伤/交通出行)', digest)
-        self.assertIn('男命劫财年(2025:防破财/合作分财)', digest)
-        self.assertLessEqual(len(digest), 450)
+        self.assertIn('刑日支引动(2023:仅限灾病外伤/交通出行,不外推婚恋)', digest)
+        self.assertIn('男命劫财年(2025:仅限破财/合作分财,不外推婚恋)', digest)
+        self.assertLessEqual(len(digest), 520)
         for bw in ('严禁', '铁律', '真金'):
             self.assertNotIn(bw, digest)
 
@@ -324,8 +324,8 @@ class V54BackwardsCompatAndPromptDigestTest(unittest.TestCase):
         cs = data['calibrated_signals']
         self.assertTrue(cs['day_branch_xing']['active'])
         self.assertTrue(cs['male_rob_wealth_year']['active'])
-        self.assertIn('刑日支引动(2023:防灾病外伤/交通出行)', data['system_prompt'])
-        self.assertIn('男命劫财年(2025:防破财/合作分财)', data['system_prompt'])
+        self.assertIn('刑日支引动(2023:仅限灾病外伤/交通出行,不外推婚恋)', data['system_prompt'])
+        self.assertIn('男命劫财年(2025:仅限破财/合作分财,不外推婚恋)', data['system_prompt'])
         self.assertEqual(data['metrics']['banned_word_total'], 0)
 
 

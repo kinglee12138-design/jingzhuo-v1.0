@@ -4,8 +4,8 @@
 
 [![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-red.svg)](LICENSE)
 [![Docs License](https://img.shields.io/badge/Rules_%26_Charts-CC_BY--NC_4.0-orange.svg)](LICENSE-CONTENT.md)
-[![Tests](https://img.shields.io/badge/Tests-117_total_(116_pass_%2B_1_optional)-brightgreen.svg)](#4-运行自动化单测117-项)
-[![Pure Unseen 80Q](https://img.shields.io/badge/Pure_Unseen_80Q-43.8%25_Top1_%7C_73.8%25_Top2-blue.svg)](#二公开基准评测六届-240-题)
+[![Tests](https://img.shields.io/badge/Tests-162_total_(161_pass_%2B_1_optional)-brightgreen.svg)](#4-运行自动化单测162-项)
+[![V1.0 Historical Unseen 80Q](https://img.shields.io/badge/V1.0_Historical_Unseen_80Q-43.8%25_Top1_%7C_73.8%25_Top2-blue.svg)](#二公开基准评测六届-240-题--v10-未学题时期历史成绩)
 
 > ## ⚠️ 版权与非商业使用严正声明 / Copyright & Non-Commercial Use Notice
 > **使用前必读 / Read before use**
@@ -26,41 +26,40 @@
 
 ---
 
-## ⬇️ 免安装桌面整合版下载（V1.1 · Mac & Windows x64）
+## ⬇️ 免安装桌面整合版下载（V1.2.5 · Mac & Windows x64）
 
-不想折腾 Python 环境？直接下载**免安装整合版**（基于 **精琢 V1.0** 冻结核心引擎与完整 4×4 环形紫微/八字界面，**新增「通讯录」自动保存、AI 回答逐条收藏与可选「一键提取要点」**；不含任何私人 API Key，离线排盘零费用）：
+不想折腾 Python 环境？直接下载**无密钥干净免安装整合版**（基于 **精琢 V1.2.5** 最新源码构建，完整内置八字 + 4×4 环形紫微天地人三盘、大白话岁运时间轴、通讯录与 AI 回答收藏；不含任何私人 API Key，离线排盘零费用）：
 
 | 平台 | 一键下载 | 大小 | SHA-256 | 首次打开提示 |
 | --- | --- | --- | --- | --- |
-| **macOS**（Apple Silicon，macOS 13.0+） | [jingzhuo-v1.1-desktop-macos-arm64.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.1.0/jingzhuo-v1.1-desktop-macos-arm64.zip) | 20.9 MB | `f9420eff...c5dd07cb` | 解压双击 `精琢 V1.0.app`；若被拦截点「完成」→ 系统设置 → 隐私与安全性 →「仍要打开」 |
-| **Windows 10 / 11**（x64 便携版） | [jingzhuo-v1.1-desktop-windows-x64.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.1.0/jingzhuo-v1.1-desktop-windows-x64.zip) | 15.0 MB | `d3f62590...33dcb9d` | **务必右键「全部解压缩」**再双击 `精琢V1.0.exe`；若弹 SmartScreen 点「更多信息 → 仍要运行」 |
+| **macOS**（Apple Silicon，macOS 13.0+） | [精琢V1.2.5-Mac.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.2.5/%E7%B2%BE%E7%90%A2V1.2.5-Mac.zip) | 20.9 MB | `ce1b5536...a7dd4fb2` | 解压双击 `精琢 V1.0.app`；若被拦截点「完成」→ 系统设置 → 隐私与安全性 →「仍要打开」 |
+| **Windows 10 / 11**（x64 便携版） | [精琢V1.2.5-Windows-x64.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.2.5/%E7%B2%BE%E7%90%A2V1.2.5-Windows-x64.zip) | 15.1 MB | `77c05619...326290b1` | **务必右键「全部解压缩」**再双击 `精琢V1.0.exe`；若弹 SmartScreen 点「更多信息 → 仍要运行」 |
 
-- 完整校验与更新说明：[`v1.1.0 Release`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.1.0) ｜ [`SHA256SUMS-v1.1.txt`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.1.0/SHA256SUMS-v1.1.txt)
+- 完整校验与更新说明：[`v1.2.5 Release`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.2.5)（历史旧版 [`v1.1.0`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.1.0) / [`v1.0.0`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.0.0) 仍保留归档）。
 - 如需 AI 解盘，打开后在右上角「API 设置」填写自己的 API Key 即可（仅限个人兴趣与非商业研究）。
-- 提示：Windows x64 整合版在 macOS 上交叉编译并完成静态/依赖/后端冒烟校验，尚未在真实 Windows 10/11 实机双击执行。
-- **⚠️ 桌面包版本说明**：上述 [`v1.1.0 Release`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.1.0) 中的 Mac / Windows 免安装桌面压缩包仍为旧版（未重新打包），**暂未包含下方 `main` 分支新增的 V5.4 / V5.5 引擎更新**；如需立即使用 V5.4 / V5.5，请直接拉取 `main` 分支源码运行。
+- 提示：Windows x64 整合版在 macOS 上交叉编译并完成 PE32+ / 依赖 / 后端冒烟校验，尚未在真实 Windows 10/11 实机双击实测。
 
 ---
 
-## 🆕 引擎增量更新：V5.4 / V5.5（2026-12-25 · 仅 `main` 源码）
+## 🆕 最新版本更新：精琢 V1.2.5（2026-12-28）
 
-在**不改动原有校准权重（`calibration_params.json`）、紫微斗数规则（`ziwei_rules.md`）及核心排盘逻辑**的前提下，`main` 分支对 `bazi_calibration.py` 与 `evidence.md` 进行了最小增量升级，并补充 21 项专项回归单测（`tests/test_v54_b1_b9.py`、`tests/test_v55_today_passed.py`）：
+在完整保留核心排盘算法、冻结校准权重（`calibration_params.json`）与紫微斗数规则（`ziwei_rules.md`）的基础上，V1.2.5（含 V1.2.0–V1.2.5 连续打磨）完成了桌面与 Web 前后端的体验与诚实表达全面升级：
 
-1. **V5.4 / V5.5 新增 5 条经跨库 BH 校正（`q <= 0.05`）的八字流年辅助风险信号**（均带共振去重与非铁断护栏，详见 [`evidence.md`](evidence.md)）：
-   - **V5.4-B1（`day_branch_xing`）**：流年地支刑日支（严格 7 组异支相刑，显式排除 `辰/午/酉/亥` 自刑；灾病/外伤/交通出行辅助提示）；
-   - **V5.4-B9（`male_rob_wealth_year`）**：男命流年天干劫财（仅男命适用；合作分财/破财轻提示，跨三套独立样本同向通过）；
-   - **V5.5-S1（`day_branch_chong_xing_hai`）**：流年支对日支冲/刑/害（6 冲 + 7 组异支相刑 + 6 害，排除自刑；灾病/手术/意外辅助提示，与 B1/三刑/K9 共振不叠算）；
-   - **V5.5-S2（`strong_bijie_loss_year`）**：身强（独立扶抑实证口径 `compute_s56max_strength > 0`）逢流年天干或地支本气比肩/劫财（破财/意外支出辅助提示，与 B9 共振不叠算）；
-   - **V5.5-K9（`male_day_branch_po`）**：男命流年支破日支（6 对相破，仅男命适用；事业波动/破财辅助提示，巳申与 B1 共振不叠算）。
-2. **如实记录未过线研究与打假清单**：
-   - 同期一次性预注册检验的 **V2.1 20 条复合规则（紫微 10 + 八字 7 + 双盘 3）结果为 0/20 未过硬线**，未合入正式引擎；
-   - 多项年龄周期假象（流年干支合冲年柱、大限叠夫妻/福德未控龄等）及未过线口诀已正式记入 [`evidence.md`](evidence.md) 打假黑名单。
-3. **2021 + 2024 共 80 题同模型受控回归（2022 官网无题，不计入）**：
-   - 固定底座模型 `deepseek-v4.1-flash-1214`（`temp=0.2`，`enable_thinking=True`，`fallback=0`），唯一变量为 `bazi_calibration.py`（V5.3 → V5.5）：
-     - **全量 80 题账面**：Top-1 `35/80 (43.8%) → 40/80 (50.0%)`（`+5` 题，McNemar `p=0.3018`）、大赛跳水 `25/60 → 29/60`（`+4` 分）、Top-2 `52/80 → 54/80`（`+2` 题），Prompt 仅增 `+0.14%`；
-     - **去水分拆解**：未触发新规则、请求包逐字节相同的 **纯对照盘（6 盘 27 题）** 占了 `+4` 题（`15/27 → 19/27`，纯属 `temp=0.2` 重跑采样波动）；真正注入新信号的 **注入盘（11 盘 53 题）** 为 **Top-1 `+1`（20→21）、Top-2 `+2`（32→34）**，稳健通过非劣效上线守门。
-   - 完整脱敏统计汇总见 [`benchmarks/V5.5_2021_2024_summary.md`](benchmarks/V5.5_2021_2024_summary.md)（仅含聚合统计，不含任何原题、选项、命盘八字或个案）。
-4. **桌面包提示**：`v1.1.0 Release` 中的 Mac / Windows 免安装桌面压缩包仍为旧版，暂未包含 V5.4 / V5.5 更新。
+1. **全时间轴自然大白话表达**：将时间轴主卡改为自然直白的人话（「往好里看 / 要留心」），去掉主卡百分比与晦涩统计术语，把具体干支十神与跨库统计依据收入折叠区按需查看。
+2. **十年大运底色与未知时辰严格隔离**：新增十年大运视觉底色与温和节奏摘要；未提供出生时辰（`hour_known=false`）时严格隔离时柱，不再误按 12:00 推算或泄露时柱。
+3. **3 张静态实证辟谣安抚卡**：针对「命里带三刑」「比劫穿夫妻宫」「命里没财库」提供基于自建干净样本的实证辟谣卡，并如实补充外部公开研究对照（按实际样本量标注「上万人 / 五千多人 / 三千多份」，明确注明**「对方原始数据暂未复核」**）。
+4. **细问 AI 先写实际经历**：点击时间轴任意年份可一键带入大白话追问草稿，提示先填写当年真实发生的事，再结合排盘客观对照，不硬圆、好坏都讲。
+5. **交互与性能打磨**：新增出生时间滚轮选择、四柱逐字点选；外链字体改为异步加载，首屏响应更轻快；新增 `pytest.ini`，自动化回归单测扩充至 162 项（161 必过 + 1 可选外部数据集）。
+
+### 此前引擎增量：V5.4 / V5.5（2026-12-25）
+
+在不改动原有校准权重、紫微斗数规则及核心排盘逻辑的前提下，`bazi_calibration.py` 与 `evidence.md` 已合入 5 条经跨库 BH 校正（`q <= 0.05`）的八字流年辅助风险信号（均带共振去重与非铁断护栏，详见 [`evidence.md`](evidence.md)）：
+- **V5.4-B1（`day_branch_xing`）**：流年地支刑日支（严格 7 组异支相刑，显式排除 `辰/午/酉/亥` 自刑；灾病/外伤/交通出行辅助提示）；
+- **V5.4-B9（`male_rob_wealth_year`）**：男命流年天干劫财（仅男命适用；合作分财/破财轻提示，跨三套独立样本同向通过）；
+- **V5.5-S1（`day_branch_chong_xing_hai`）**：流年支对日支冲/刑/害（6 冲 + 7 组异支相刑 + 6 害，排除自刑；灾病/手术/意外辅助提示，与 B1/三刑/K9 共振不叠算）；
+- **V5.5-S2（`strong_bijie_loss_year`）**：身强（独立扶抑实证口径 `compute_s56max_strength > 0`）逢流年天干或地支本气比肩/劫财（破财/意外支出辅助提示，与 B9 共振不叠算）；
+- **V5.5-K9（`male_day_branch_po`）**：男命流年支破日支（6 对相破，仅男命适用；事业波动/破财辅助提示，巳申与 B1 共振不叠算）；
+- 同期一次性预注册检验的 **V2.1 20 条复合规则结果 0/20 未过硬线**，未合入正式引擎；多项年龄周期假象及未过线口诀已记入 [`evidence.md`](evidence.md) 打假黑名单；历史同模型受控回归统计见 [`benchmarks/V5.5_2021_2024_summary.md`](benchmarks/V5.5_2021_2024_summary.md)。
 
 ---
 
@@ -72,9 +71,12 @@
 
 ---
 
-## 二、公开基准评测（六届 240 题）
+## 二、公开基准评测（六届 240 题 · V1.0 未学题时期历史成绩）
 
-> **严谨评测口径声明**：
+> **⚠️ 评测口径更新说明（2026-12-28）**：
+> 以下六届 240 题跑分均为 **精琢 V1.0 未学题时期的历史成绩**（原始封存预测 JSON 与 SHA-256 保持原样不篡改，仅作历史归档与公开复核），**不再作为 V1.2.5 及后续新版本的能力证明**。后续版本的迭代验收改以**真实干净样本库与独立封存批次**为准，不再以历届算命师大赛成绩打分。
+
+> **历史评测口径声明**：
 > 1. 以下成绩均基于 **精琢 V1.0 冻结版引擎 + Gemini 底座模型**（切换不同底座模型会导致得分浮动，见下方多模型对照表）。
 > 2. **严格分栏**：2018–2021（160 题）为历史开发集统一回归；**2023–2024（80 题）为 100% 纯未见留出盲测**（先封存预测 JSON 与 SHA-256 后首次核分，核分后零调参）。
 > 3. **版权尊重**：全球算命师大赛原题与官方答案图版权归主办方 HKJFMA 所有，本仓库**不二次分发原题文本与答案图**，仅公开本引擎的 6 届封存预测 JSON、SHA-256、聚合指标汇总与评分脚本供独立复核（见 [`NOTICE.md`](NOTICE.md)）。
@@ -155,14 +157,14 @@ python3 app.py
 # 如需更换端口（例如避开已占用的 5050）：PORT=5051 python3 app.py
 ```
 
-### 4. 运行自动化单测（117 项）
+### 4. 运行自动化单测（162 项）
 
-117 项用例中 116 项为包内必过用例（含 V5.4 B1/B9 与 V5.5 S1/S2/K9 共 21 项新增专项单测）；另 1 项为可选的外部实盘数据集往返验证，未配置数据集时自动跳过（不影响发布包自包含性）。
+162 项用例中 161 项为包内必过用例（含 V5.4/V5.5 风险信号、V1.2.1–V1.2.5 大白话时间轴与辟谣卡、日期校验、通讯录与桌面环境隔离等专项回归）；另 1 项为可选的外部实盘数据集往返验证，未配置数据集时自动跳过（不影响发布包自包含性）。
 
 ```bash
 python3 -m pip install pytest   # 如尚未安装
 PYTHONPATH=".:tests" python3 -m pytest tests/ --import-mode=importlib -q
-# 预期：116 passed, 1 skipped
+# 预期：161 passed, 1 skipped
 # 或使用标准库：python3 -m unittest discover -s tests -v
 ```
 
@@ -179,14 +181,15 @@ jingzhuo-v1.0/
 ├── sizhu_reverse.py            # 四柱干支反推公历日期
 ├── ziwei_rules.md              # 紫微斗数天地人三盘实证断命规则书
 ├── evidence.md                 # 规则统计倍率与证据归档
+├── pytest.ini                  # pytest 测试发现配置（仅扫描 tests/）
 ├── requirements.txt            # Python 依赖（flask、lunar-python）
 ├── .env.example                # 可选 API Key 环境变量模板（切勿提交真实密钥）
 ├── .gitignore                  # 忽略缓存、密钥、私有数据集与本地备份
 ├── spec/                       # 结构化规则注册表（rules.json）、提示词编译器与核对清单
 ├── static/                     # 前端零构建页面脚本、样式与离线 iztro.min.js
 ├── templates/index.html        # 单页交互排盘界面
-├── tests/                      # 117 项自动化回归与不变性单元测试（116 必过 + 1 可选）
-├── benchmarks/                 # 六届封存预测 JSON、SHA256SUMS.txt、benchmark_summary.json、V5.5 回归汇总与 score_benchmark.py 评分脚本
+├── tests/                      # 162 项自动化回归与不变性单元测试（161 必过 + 1 可选）
+├── benchmarks/                 # V1.0 未学题时期六届封存预测 JSON、SHA256SUMS.txt、历史汇总与评分脚本
 ├── docs/charts/                # 精琢 V1.0 四张 2x Retina 高清发布图（PNG + SVG）
 ├── LICENSE                     # PolyForm Noncommercial License 1.0.0 全文（代码，严禁商用）
 ├── LICENSE-CONTENT.md          # CC BY-NC 4.0 中文说明 + 英文原文指引（文档/规则/参数/图表）

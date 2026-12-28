@@ -71,8 +71,8 @@ SANXING_TRIPLETS: Tuple[Tuple[str, frozenset], ...] = (
     ('丑戌未', frozenset(('丑', '戌', '未'))),
 )
 
-# V5.4 B1 严格两字相刑集合（与跨库验证异支相刑定义 100% 一致；
-# 显式排除辰/午/酉/亥自刑，避免本命年/同支年龄混杂，且流年支自刑日支已在留出集证伪）
+# V5.4 B1 严格两字相刑集合（与 R2/R3 跨库验证 r2_features.py XING 定义 100% 一致；
+# 显式排除辰/午/酉/亥自刑，避免本命年/同支年龄混杂，且流年支自刑日支已在 R3 留出集证伪）
 DAY_BRANCH_XING_PAIRS: Dict[frozenset, str] = {
     frozenset(('子', '卯')): '子卯相刑',
     frozenset(('寅', '巳')): '寅巳相刑',
@@ -105,8 +105,8 @@ MALE_ROB_WEALTH_STATS_NOTE = (
 )
 
 # V5.5-S1：流年支对日支冲(6对)/刑(7组异支，显式排除辰午酉亥自刑)/害(6对)
-# 说明：工程合入结合留出集自刑证伪结果(O/E=1.12, p=0.40)严格排除辰午酉亥自刑，
-# 仅保留 7 组异支相刑 + 6 冲 + 6 害。
+# 说明：s56max/scripts/bazi_feats.py 原 xing() 含辰午酉亥自刑，工程合入结合 R3 留出集
+# 自刑证伪结果(O/E=1.12, p=0.40)严格排除自刑，仅保留 7 组异支相刑 + 6 冲 + 6 害。
 DAY_BRANCH_CHONG_PAIRS: Dict[frozenset, str] = {
     frozenset(('子', '午')): '子午相冲',
     frozenset(('丑', '未')): '丑未相冲',
@@ -134,9 +134,9 @@ DAY_BRANCH_CXH_STATS_NOTE = (
     '前/后1年安慰剂1.04/1.04；工程合入显式排除辰午酉亥自刑。'
 )
 
-# V5.5-S2：对齐多源合并实证 B13 定义：
-# 原局扶抑身强打分 compute_s56max_strength(pillars) > 0 AND 流年天干或流年地支本气为比肩/劫财。
-# 注意：该扶抑权重（天干[1,1,0,1]不计日主、地支[1,3,1.5,1]、3藏干0.6/0.3/0.1、
+# V5.5-S2：严格对齐 s56max/scripts/candidates.py & frozen_candidates.json B13 实证定义：
+# 原局 bazi_feats.strength(pillars) > 0 AND 流年天干或流年地支本气为比肩/劫财（流年类_比劫）。
+# 注意：s56max 扶抑权重（天干[1,1,0,1]不计日主、地支[1,3,1.5,1]、3藏干0.6/0.3/0.1、
 # 巳藏干顺序丙戊庚）独立于 bazi_pan.py 既有旺衰定性，不改动原旺衰逻辑。
 S56MAX_HIDE_GANS: Dict[str, Tuple[str, ...]] = {
     '子': ('癸',),
@@ -170,7 +170,7 @@ STRONG_BIJIE_LOSS_STATS_NOTE = (
     '前/后1年安慰剂0.65/0.92；严格对齐扶抑身强>0且流年干或支本气比劫定义。'
 )
 
-# V5.5-K9：男命流年支破日支（6 对相破）
+# V5.5-K9：男命流年支破日支（与 r2_features.py PO 定义 100% 一致：6 对相破）
 DAY_BRANCH_PO_PAIRS: Dict[frozenset, str] = {
     frozenset(('子', '酉')): '子酉相破',
     frozenset(('卯', '午')): '卯午相破',
@@ -185,8 +185,8 @@ MALE_DAY_BRANCH_PO_GUARDRAIL = (
     '仅限男命适用，女命不触发；遇巳申相破与 B1 巳申相刑同年重叠时按共振合并提示，不重复叠算。'
 )
 MALE_DAY_BRANCH_PO_STATS_NOTE = (
-    '跨3套独立样本留出集(187事件)通过BH校正(q<0.001)：'
-    'O/E=2.08 [1.38,3.01](发现1.63x)，3组独立子库留出全同向(1.72x/2.94x/3.88x)；'
+    '跨3库独立留出集(187事件)通过BH校正(q<0.001)：'
+    'O/E=2.08 [1.38,3.01](发现1.63x)，3组独立来源同向；'
     '仅限男命适用，女命不触发。'
 )
 
@@ -449,9 +449,26 @@ def _extract_context(bazi_chart: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         )
         ba = chart if any(k in chart for k in signal_keys) else {}
 
+    meta_dict = chart.get('meta') if isinstance(chart.get('meta'), dict) else {}
+    hour_pillar_unknown = bool(len(pillars) >= 4 and isinstance(pillars[3], dict) and (
+        pillars[3].get('unknown')
+        or str(pillars[3].get('gan') or '') not in GAN_WX
+        or str(pillars[3].get('zhi') or '') not in ZHI_HIDE_GANS
+    ))
+    hour_known = (
+        chart.get('hour_known', True) is not False
+        and ba.get('hour_known', True) is not False
+        and meta_dict.get('hour_known', True) is not False
+        and not hour_pillar_unknown
+    )
+    if not hour_known:
+        natal_stems_other = [item for item in natal_stems_other if item[0] != 3]
+        natal_branches = [item for item in natal_branches if item[0] != 3]
+
     return {
         'chart': chart,
         'gender': gender,
+        'hour_known': hour_known,
         'pillars': pillars,
         'has_pillars': len(pillars) == 4 and bool(day_gan),
         'day_gan': day_gan,
@@ -660,7 +677,7 @@ def compute_day_branch_xing(
 ) -> Dict[str, Any]:
     """
     V5.4 辅助规则 B1：流年地支相刑日支（灾病/外伤/车祸中度风险抬升辅助信号）。
-    严格采用跨库验证的 7 组异支相刑：
+    严格采用与 R2/R3 跨库验证（r2_features.py XING）100% 一致的 7 组异支相刑：
     子↔卯、寅↔巳、巳↔申、寅↔申、丑↔戌、戌↔未、丑↔未；显式排除辰/午/酉/亥自刑。
     """
     ctx = _extract_context(bazi_chart)
@@ -668,11 +685,11 @@ def compute_day_branch_xing(
     evidence = {
         'discovery_oe': 1.61,
         'holdout_oe': 1.83,
-        'external_a_oe': 1.93,
-        'external_b_oe': 1.25,
-        'external_b_traffic_oe': 1.68,
-        'external_b_traffic_or': 1.85,
-        'external_b_traffic_p': 0.003,
+        'pdf990_oe': 1.93,
+        'lv_external_oe': 1.25,
+        'lv_traffic_oe': 1.68,
+        'lv_traffic_or': 1.85,
+        'lv_traffic_p': 0.003,
         'bh_q': 0.043,
         'excludes_self_xing': True,
     }
@@ -765,9 +782,9 @@ def compute_male_rob_wealth_year(
     evidence = {
         'discovery_oe': 1.49,
         'holdout_oe': 1.27,
-        'external_b_oe': 1.50,
-        'external_b_or': 1.51,
-        'external_b_p': 0.017,
+        'lv_external_oe': 1.50,
+        'lv_external_or': 1.51,
+        'lv_external_p': 0.017,
         'bh_q': 0.043,
         'male_only': True,
     }
@@ -826,10 +843,10 @@ def compute_male_rob_wealth_year(
 
 def compute_s56max_strength(pillars: Sequence[Any]) -> Optional[float]:
     """
-    精确实现多源合并实证所使用的扶抑法身强弱打分公式。
+    严格复现 /tmp/jz_v2_s56max/scripts/bazi_feats.py:strength(pillars) 的扶抑法身强弱分值。
     权重：天干 [年1.0, 月1.0, 日0.0(不计日主), 时1.0]，地支 [年1.0, 月3.0, 日1.5, 时1.0]；
     藏干按 1:(1.0)、2:(0.7,0.3)、3:(0.6,0.3,0.1) 分摊（巳藏干为丙戊庚）。
-    返回 score / total - 0.5；> 0 判定为扶抑实证身强，<= 0 为偏弱/中和不触发。
+    返回 score / total - 0.5；> 0 判定为 s56max 实证身强，<= 0 为偏弱/中和不触发。
     """
     if not pillars or len(pillars) != 4:
         return None
@@ -1032,14 +1049,19 @@ def compute_strong_bijie_loss_year(
     b9_years: Optional[Iterable[int]] = None,
 ) -> Dict[str, Any]:
     """
-    V5.5 辅助规则 S2：身强（扶抑实证口径 compute_s56max_strength(pillars) > 0）且流年比劫破财提示。
-    原局扶抑打分 > 0 AND 流年天干或流年地支本气十神为比肩/劫财。
+    V5.5 辅助规则 S2：身强（s56max 扶抑口径 strength(pillars) > 0）且流年比劫破财提示。
+    严格对齐 /tmp/jz_v2_s56max/scripts/candidates.py & frozen_candidates.json B13 定义：
+    原局 bazi_feats.strength(pillars) > 0 AND 流年天干或流年地支本气十神为比肩/劫财（流年类_比劫）。
     与 B9（仅男命流年天干劫财）同年重叠时标 b9_overlap=True，按共振合并提示、不重复叠算。
     """
     ctx = _extract_context(bazi_chart)
     day_gan = ctx['day_gan']
-    s56_strength = compute_s56max_strength(ctx['pillars']) if ctx['has_pillars'] else None
-    is_strong = bool(s56_strength is not None and s56_strength > 0.0)
+    s56_strength = (
+        compute_s56max_strength(ctx['pillars'])
+        if (ctx['has_pillars'] and ctx.get('hour_known', True))
+        else None
+    )
+    is_strong = bool(ctx.get('hour_known', True) and s56_strength is not None and s56_strength > 0.0)
     evidence = {
         'discovery_oe': 1.26,
         'holdout_oe': 1.34,
@@ -1047,7 +1069,7 @@ def compute_strong_bijie_loss_year(
         'n_events': 308,
         'p_one_sided': 0.0014,
         'bh_q': 0.033,
-        'sub_corpus_oe': {'cohort_1': 1.52, 'cohort_2': 1.16, 'cohort_3': 1.22, 'cohort_4': 1.67},
+        'sub_corpus_oe': {'k693': 1.52, 'tkl': 1.16, 'pdf': 1.22, 'lvshi': 1.67},
         'placebo_minus1': 0.65,
         'placebo_plus1': 0.92,
         'matches_stem_or_branch_main_qi': True,
@@ -1158,7 +1180,7 @@ def compute_male_day_branch_po(
     """
     V5.5 辅助规则 K9：男命流年支破日支（事业波动/破财辅助提示）。
     仅限男命（gender in ('男', '乾造')）适用，女命不触发；
-    严格采用 6 对相破定义：
+    严格采用与 r2_features.py PO 定义 100% 一致的 6 对相破：
     子↔酉、卯↔午、辰↔丑、未↔戌、寅↔亥、巳↔申；
     遇巳↔申与 B1 巳申相刑同年重叠时标 b1_xing_overlap=True，共振不重复叠算。
     """
@@ -1174,11 +1196,11 @@ def compute_male_day_branch_po(
         'p_one_sided_lt': 0.001,
         'bh_q_lt': 0.001,
         'sub_corpus_oe': {
-            'cohort_a_discovery': 1.79,
-            'cohort_a_holdout': 1.72,
-            'cohort_b_discovery': 1.67,
-            'cohort_b_holdout': 2.94,
-            'cohort_c_holdout': 3.88,
+            'old_discovery': 1.79,
+            'old_holdout': 1.72,
+            'lvshi_discovery': 1.67,
+            'lvshi_holdout': 2.94,
+            'lnyc_holdout': 3.88,
         },
         'male_only': True,
     }
@@ -1956,7 +1978,7 @@ def evaluate_extreme_gate(
 
 
 # ===================================================================
-# 紧凑 Prompt 摘要块生成（严格 <= 450 字、零禁用词）
+# 紧凑 Prompt 摘要块生成（严格 <= 520 字、零禁用词）
 # ===================================================================
 
 def _format_prompt_block_compact(
@@ -2000,12 +2022,12 @@ def _format_prompt_block_compact(
     if dbx and dbx.get('active'):
         yrs = '/'.join(str(y) for y in dbx['years'][:3])
         overlap_tag = '(与三刑共振不叠算)' if any(h.get('sanxing_overlap') for h in dbx.get('hits', [])) else ''
-        rule_bits.append(f"刑日支引动({yrs}:防灾病外伤/交通出行){overlap_tag}")
+        rule_bits.append(f"刑日支引动({yrs}:仅限灾病外伤/交通出行,不外推婚恋){overlap_tag}")
 
     mrw = rules.get('male_rob_wealth_year')
     if mrw and mrw.get('active'):
         yrs = '/'.join(str(y) for y in mrw['years'][:3])
-        rule_bits.append(f"男命劫财年({yrs}:防破财/合作分财)")
+        rule_bits.append(f"男命劫财年({yrs}:仅限破财/合作分财,不外推婚恋)")
 
     cxh = rules.get('day_branch_chong_xing_hai')
     if cxh and cxh.get('active'):
@@ -2021,22 +2043,22 @@ def _format_prompt_block_compact(
         if non_b1_hits:
             yrs = '/'.join(str(y) for y in cxh['years'][:3])
             ov_tag = f"(与{'/'.join(ov_parts)}共振不叠算)" if ov_parts else ''
-            rule_bits.append(f"日支冲刑害({yrs}:防灾病意外){ov_tag}")
+            rule_bits.append(f"日支冲刑害({yrs}:仅限灾病外伤/意外,不外推婚恋){ov_tag}")
         else:
             yrs = '/'.join(str(y) for y in cxh['years'][:2])
-            rule_bits.append(f"日支冲刑害({yrs}:与{'/'.join(ov_parts)}共振不叠算)")
+            rule_bits.append(f"日支冲刑害({yrs}:仅限灾病外伤/意外,不外推婚恋;与{'/'.join(ov_parts)}共振不叠算)")
 
     sbj = rules.get('strong_bijie_loss_year')
     if sbj and sbj.get('active'):
         yrs = '/'.join(str(y) for y in sbj['years'][:3])
         ov_tag = '(与B9共振不叠算)' if any(h.get('b9_overlap') for h in sbj.get('hits', [])) else ''
-        rule_bits.append(f"身强比劫年({yrs}:防破财){ov_tag}")
+        rule_bits.append(f"身强比劫年({yrs}:仅限破财,不外推婚恋){ov_tag}")
 
     mpo = rules.get('male_day_branch_po')
     if mpo and mpo.get('active'):
         yrs = '/'.join(str(y) for y in mpo['years'][:3])
         ov_tag = '(与B1共振不叠算)' if any(h.get('b1_xing_overlap') for h in mpo.get('hits', [])) else ''
-        rule_bits.append(f"男命破日支({yrs}:防事业波动/破财){ov_tag}")
+        rule_bits.append(f"男命破日支({yrs}:仅限事业波动/破财,不推婚恋){ov_tag}")
 
     lnc = rules['liunian_cai']
     if lnc['marriage_window_boost']:
@@ -2081,14 +2103,14 @@ def _format_prompt_block_compact(
         )
 
     block = '\n'.join(lines)
-    # 严守 compact 禁用词清零与 <=450 字上限
+    # 严守 compact 禁用词清零与 <=520 字上限
     block = (
         block.replace('严禁', '不得')
         .replace('铁律', '规则')
         .replace('真金', '硬信号')
     )
-    if len(block) > 450:
-        block = block[:447].rstrip('；，、| ') + '…'
+    if len(block) > 520:
+        block = block[:517].rstrip('；，、| ') + '…'
     return block
 
 
@@ -2526,3 +2548,1123 @@ def resolve_bazi_chart(
             'bazi_analysis': dict(bs),
         }
     return None
+
+
+# ===================================================================
+# V5.6 纯本地年度风险参考时间轴（Phase 2D 两档 6 规则 + 年龄过滤 + hour_known 适配）
+# ===================================================================
+
+HOUR_UNKNOWN_GUARDRAIL_NOTE = '没填出生时辰：要是晚上23点后出生的，出生日那一柱可能会往后推一天'
+
+RISK_TIMELINE_WHITELIST_SPECS: Dict[str, Dict[str, Any]] = {
+    'S1': {
+        'id': 'S1',
+        'tier': 'primary',
+        'domain': 'body',
+        'plain': '以前老数据里，碰上这种年份，生病或磕碰受伤的记录多一点。',
+        'ratio': 1.27,
+        'ratio_label': '老数据里比平时多出的参考值（不是算你个人会不会遇到）',
+        'ci': [1.10, 1.43],
+        'sample_n': '1,292人 / 472件事件',
+        'scope': '老数据看的是这一年容易碰上生病或外伤，没细分成具体哪一种',
+        'basis': '老数据观察/期望比 1.27（0.95置信区间 1.10–1.43，1,292人 / 472件事件；冲/刑/害日支，不含自刑）；非个人概率；原汇总未详述控龄方法',
+        'guardrail': '只看生病或外伤这一大类，不能拿来猜具体什么病，也和感情家事无关；没亮提示的年份不代表就平安无事',
+        'cross_corpus_note': '两千多份老数据里偏高，换到吕氏新库方向也偏高但没那么稳，平时多留个心就行。',
+    },
+    'S2': {
+        'id': 'S2',
+        'tier': 'primary',
+        'domain': 'money',
+        'plain': '以前老数据里，碰上这种年份，花大钱或破财的记录多一点（只针对一部分命盘格局）。',
+        'ratio': 1.34,
+        'ratio_label': '老数据里比平时多出的参考值（不是算你个人会不会遇到）',
+        'ci': [1.14, 1.56],
+        'sample_n': '1,292人 / 308件事件',
+        'scope': '老数据只看破财和意外开销，只在 18 岁以后显示',
+        'basis': '老数据观察/期望比 1.34（0.95置信区间 1.14–1.56，1,292人 / 308件事件；身强且流年干或支本气比劫）；非个人概率；原汇总未详述控龄方法',
+        'guardrail': '只看钱财开销，不能拿来猜身体或感情；只在 18 岁以后显示，没亮提示也不代表不会破财',
+        'cross_corpus_note': '两千多份老数据和吕氏库里都偏高，但之前看过吕氏资料，不算全新考试；把存疑的人去掉后就没那么稳了，当个参考就行。',
+    },
+    'K9': {
+        'id': 'K9',
+        'tier': 'primary',
+        'domain': 'work',
+        'plain': '以前老数据里，对男性来说，碰上这种年份，换岗丢工作、降职或破财的记录多一点。',
+        'ratio': 2.08,
+        'ratio_label': '老数据里比平时多出的参考值（不是算你个人会不会遇到）',
+        'ci': [1.38, 3.01],
+        'sample_n': '187件事件（三库135/42/10）',
+        'scope': '老数据把换岗、降职和破财合在一起算，只针对男性，只在 18 岁以后显示',
+        'basis': '老数据观察/期望比 2.08（0.95置信区间 1.38–3.01，187件事件；男命破日支）；非个人概率；原汇总未详述控龄方法',
+        'guardrail': '只针对男性，且换岗、降职、破财是合在一起看的，不能拆开单猜某一件，也不适用于女性；只在 18 岁以后显示，没亮提示也不代表绝对稳当',
+        'cross_corpus_note': '两千多份老数据和吕氏库里都偏高，但之前看过吕氏资料，不算全新考试；把存疑的人去掉后剩的样本偏少，当个参考就行。',
+    },
+    'liunian_cai_branch': {
+        'id': 'liunian_cai_branch',
+        'tier': 'aux',
+        'domain': 'love',
+        'plain': '以前老数据里，这种年份结婚的人多一点；但只数了有没有结婚，分不出过得好不好，换一批新数据也没再测出来。',
+        'ratio': None,
+        'ratio_label': '老数据汇总参考值（不是算你个人会不会遇到）',
+        'ci': None,
+        'sample_n': 'TKL发现500 / 留出183 / PDF990 884',
+        'scope': '老数据只数了有没有结婚，不区分男女，只在 18–42 岁显示',
+        'basis': '三库汇总 OR 1.19 / 1.32 / 1.24（仅查流年地支本气正偏财，无逐年分母，非个人概率）',
+        'guardrail': '只当温和参考，不能单靠这一条就说这年会结婚，也不分感情好坏；只在 18–42 岁显示',
+        'cross_corpus_note': '两千多份老数据里偏高，换到吕氏新库没再测出来，当个温和参考就行。',
+    },
+    'M-02': {
+        'id': 'M-02',
+        'tier': 'aux',
+        'domain': 'love',
+        'plain': '以前老数据里，18–42 岁碰上这种年份，头一回结婚的人多一点；但只数了有没有结婚，分不出过得好不好，换一批新数据也没再测出来。',
+        'ratio': 1.34,
+        'ratio_label': '老数据里比平时多出的参考值（不是算你个人会不会遇到）',
+        'ci': None,
+        'sample_n': '475例首婚（控年龄）',
+        'scope': '老数据只数 18–42 岁头一回结婚的年份，分不出感情好坏',
+        'basis': '475例首婚控年龄统计：发现 1.33 / 留出 1.34（18–42岁八字年龄，流年干或支本气透男财/女官，非个人概率）',
+        'guardrail': '只当 18–42 岁的温和参考，不能拿这一条锁死哪一年结婚，也不分感情好坏',
+        'cross_corpus_note': '两千多份老数据里偏高，换到吕氏新库没再测出来，当个温和参考就行。',
+    },
+    'B9': {
+        'id': 'B9',
+        'tier': 'aux',
+        'domain': 'money',
+        'plain': '以前老数据里，对男性来说，碰上这种年份，合伙分钱或意外花钱的记录多一点；不过这条证据比较弱，也有可能只是巧合。',
+        'ratio': 1.27,
+        'ratio_label': '老数据参考值（波动较大，不是算你个人会不会遇到）',
+        'ci': [0.73, 2.07],
+        'sample_n': 'R2留出143人年 / R3外部157件事件',
+        'scope': '老数据看的是合伙分钱或意外花销，只针对男性，证据偏弱',
+        'basis': 'R2留出 1.27（区间 0.73–2.07 跨 1），R3外部 157 件事件 1.50（区间 0.95–2.26；男命流年干劫财）；证据偏弱，非个人概率',
+        'guardrail': '只针对男性，而且这条参考很弱，不能用于女性，更不能单凭这一条就说会破产；只在 18 岁以后显示',
+        'cross_corpus_note': '两千多份老数据里略偏高，换到吕氏新库波动比较大、不算稳，随便参考一下就行。',
+    },
+}
+
+
+def _normalize_timeline_gender(raw_gender: Optional[str]) -> Optional[str]:
+    if raw_gender is None:
+        return None
+    val = str(raw_gender).strip()
+    if not val:
+        return None
+    low = val.lower()
+    if val in ('男', '乾造') or low in ('male', 'm'):
+        return '男'
+    if val in ('女', '坤造') or low in ('female', 'f'):
+        return '女'
+    return val
+
+
+def _normalize_hour_known_flag(raw: Any, default: bool = True) -> bool:
+    if raw is None:
+        return default
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, (int, float)):
+        return bool(raw)
+    s = str(raw).strip().lower()
+    if s in ('false', '0', 'no', 'off', 'f', 'n'):
+        return False
+    if s in ('true', '1', 'yes', 'on', 't', 'y', ''):
+        return True
+    return default
+
+
+def _make_timeline_signal(
+    rule_id: str,
+    *,
+    trigger_detail: str,
+    overlap_ids: List[str],
+    sub_notes: Optional[List[Dict[str, Any]]] = None,
+    hour_known: bool = True,
+) -> Dict[str, Any]:
+    spec = RISK_TIMELINE_WHITELIST_SPECS[rule_id]
+    guardrail = spec['guardrail']
+    if rule_id == 'B9' and overlap_ids:
+        guardrail = f"{guardrail}；同一年里还碰上了 {'/'.join(overlap_ids)}，合并算一条提醒，不翻着算"
+    elif rule_id == 'M-02' and 'liunian_cai_branch' in overlap_ids:
+        guardrail = f'{guardrail}；同一年里和另一条结婚参考重叠了，合并看就行，不算双份'
+    if not hour_known:
+        guardrail = f'{guardrail}；{HOUR_UNKNOWN_GUARDRAIL_NOTE}'
+    return {
+        'id': spec['id'],
+        'tier': spec['tier'],
+        'domain': spec['domain'],
+        'plain': spec['plain'],
+        'ratio': spec['ratio'],
+        'ratio_label': spec['ratio_label'],
+        'ci': list(spec['ci']) if spec['ci'] is not None else None,
+        'sample_n': spec['sample_n'],
+        'scope': spec['scope'],
+        'basis': spec['basis'],
+        'guardrail': guardrail,
+        'cross_corpus_note': spec['cross_corpus_note'],
+        'trigger_detail': trigger_detail,
+        'overlap_ids': list(overlap_ids),
+        'sub_notes': list(sub_notes) if sub_notes else [],
+    }
+
+
+def build_risk_timeline(
+    chart: Optional[Dict[str, Any]],
+    gender: Optional[str] = None,
+    hour_known: Optional[bool] = None,
+) -> List[Dict[str, Any]]:
+    """
+    纯本地确定性年度风险与婚恋参考时间轴（零网络、零 LLM、零 API Key）。
+    - 覆盖 chart['大运'] 中全部 liu_nian 年份，按公历整数 year 升序去重；
+    - age 严格取八字 liu_nian['age']（绝不用紫微农历虚岁）；
+    - 当 hour_known=False 时：严禁输出 S2（身强依赖时柱），其余 5 项在 guardrail 附注晚子时日柱顺延提醒；
+    - 年龄显示过滤（基于八字 liu_nian['age']）：
+      * liunian_cai_branch / M-02 (love): 仅 18 <= age <= 42；
+      * S2 / B9 (money) 与 K9 (work): 仅 age >= 18；
+      * S1 (body): 全年龄保留。
+    """
+    if not isinstance(chart, dict) or not chart:
+        return []
+
+    eff_chart: Dict[str, Any] = dict(chart)
+    norm_gender = _normalize_timeline_gender(gender)
+    if norm_gender is not None:
+        eff_chart['性别'] = norm_gender
+
+    ctx = _extract_context(eff_chart)
+    eff_gender = ctx['gender']
+    day_gan = ctx['day_gan']
+    if hour_known is not None:
+        eff_hour_known = _normalize_hour_known_flag(hour_known, default=True)
+        eff_chart['hour_known'] = eff_hour_known
+    else:
+        eff_hour_known = bool(ctx.get('hour_known', True))
+
+    raw_dy = eff_chart.get('大运')
+    if isinstance(raw_dy, dict):
+        steps = raw_dy.get('steps') or []
+    elif isinstance(raw_dy, list):
+        steps = raw_dy
+    else:
+        steps = []
+
+    by_year: Dict[int, Tuple[str, int]] = {}
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        for ln in step.get('liu_nian') or ():
+            if not isinstance(ln, dict):
+                continue
+            yr_raw = ln.get('year')
+            age_raw = ln.get('age')
+            if yr_raw is None or age_raw is None:
+                continue
+            yr = int(yr_raw)
+            if yr in by_year:
+                continue
+            gz = str(ln.get('gan_zhi') or '').strip()
+            if len(gz) < 2:
+                g = str(ln.get('gan') or '').strip()
+                z = str(ln.get('zhi') or '').strip()
+                gz = (g + z) if (g and z) else year_to_gan_zhi(yr)
+            by_year[yr] = (gz[:2], int(age_raw))
+
+    if not by_year:
+        return []
+
+    sorted_years = sorted(by_year.keys())
+
+    # 1) Primary (3): K9 / S1 / S2（先计算再严格按年龄与 hour_known 过滤，确保 overlap_ids 对称准确）
+    k9_res = compute_male_day_branch_po(
+        eff_chart,
+        query_years=sorted_years,
+        b1_xing_years=(),
+    )
+    s1_res = compute_day_branch_chong_xing_hai(
+        eff_chart,
+        query_years=sorted_years,
+        sanxing_years=(),
+        b1_xing_years=(),
+        k9_po_years=k9_res.get('years', ()),
+    )
+    b9_res = compute_male_rob_wealth_year(
+        eff_chart,
+        query_years=sorted_years,
+    )
+    if eff_hour_known:
+        s2_res = compute_strong_bijie_loss_year(
+            eff_chart,
+            query_years=sorted_years,
+            b9_years=b9_res.get('years', ()),
+        )
+    else:
+        s2_res = {'hits': []}
+
+    # 2) Aux: liunian_cai_branch（严格复用 compute_liunian_cai 的 marriage_boost_years，界面限定 18–42 岁）
+    lnc_res = compute_liunian_cai(
+        eff_chart,
+        query_years=sorted_years,
+    )
+
+    # 3) Aux: M-02（18–42 岁八字年龄，流年干或支本气透男财/女官，与 bazi_pan.marriage_spouse_tou_years 一致）
+    m02_by_yr: Dict[int, Dict[str, Any]] = {}
+    if day_gan and eff_gender in ('男', '女'):
+        spouse_ss = CAI_SS if eff_gender == '男' else GUAN_SHA_SS
+        for yr in sorted_years:
+            gz, age = by_year[yr]
+            if not (18 <= age <= 42) or len(gz) < 2:
+                continue
+            ln_gan, ln_zhi = gz[0], gz[1]
+            gan_ss = get_shi_shen(day_gan, ln_gan)
+            zhi_main_ss = get_zhi_main_shi_shen(day_gan, ln_zhi)
+            gan_hit = gan_ss in spouse_ss
+            zhi_hit = zhi_main_ss in spouse_ss
+            if gan_hit or zhi_hit:
+                parts: List[str] = []
+                if gan_hit:
+                    parts.append(f'流年干{ln_gan}({gan_ss})')
+                if zhi_hit:
+                    parts.append(f'流年支{ln_zhi}本气({zhi_main_ss})')
+                m02_by_yr[yr] = {
+                    'year': yr,
+                    'age': age,
+                    'gz': gz,
+                    'gan_hit': gan_hit,
+                    'zhi_hit': zhi_hit,
+                    'desc': '与'.join(parts),
+                }
+
+    # 按界面适龄窗口过滤（S1 全年龄；S2/B9/K9 仅 age >= 18；liunian_cai_branch 仅 18 <= age <= 42）
+    s1_by_yr = {int(h['year']): h for h in s1_res.get('hits', ())}
+    s2_by_yr = (
+        {int(h['year']): h for h in s2_res.get('hits', ()) if by_year[int(h['year'])][1] >= 18}
+        if eff_hour_known
+        else {}
+    )
+    k9_by_yr = {int(h['year']): h for h in k9_res.get('hits', ()) if by_year[int(h['year'])][1] >= 18}
+    lnc_branch_by_yr = {
+        int(h['year']): h
+        for h in lnc_res.get('marriage_boost_years', ())
+        if 18 <= by_year[int(h['year'])][1] <= 42
+    }
+    b9_by_yr = {int(h['year']): h for h in b9_res.get('hits', ()) if by_year[int(h['year'])][1] >= 18}
+
+    timeline: List[Dict[str, Any]] = []
+    for yr in sorted_years:
+        gz, age = by_year[yr]
+        signals: List[Dict[str, Any]] = []
+
+        # --- Primary signals ---
+        if yr in s1_by_yr:
+            h = s1_by_yr[yr]
+            s1_ov: List[str] = ['K9'] if (yr in k9_by_yr) else []
+            rel_txt = '/'.join(h.get('relations') or ())
+            detail = f"流年支{h['ln_zhi']}{rel_txt}日支{h['day_zhi']}"
+            if s1_ov:
+                detail += f"（与K9{h['ln_zhi']}{h['day_zhi']}重叠，不叠乘倍数）"
+            sub_notes: List[Dict[str, Any]] = []
+            if '刑' in (h.get('relations') or ()):
+                sub_notes.append({
+                    'id': 'B1',
+                    'title': '异支相刑子项说明（已并入S1，不叠算）',
+                    'detail': (
+                        f"流年支{h['ln_zhi']}刑日支{h['day_zhi']}：原研究车祸/交通出行子项 "
+                        'R3 140件事件 1.68，广义外部灾病 1.25（区间 0.99–1.57），'
+                        '另一传记来源病灾 0.96；仅作S1内部折叠参考，绝不单独叠算'
+                    ),
+                })
+            signals.append(_make_timeline_signal(
+                'S1',
+                trigger_detail=detail,
+                overlap_ids=s1_ov,
+                sub_notes=sub_notes,
+                hour_known=eff_hour_known,
+            ))
+
+        if yr in s2_by_yr:
+            h = s2_by_yr[yr]
+            s2_ov: List[str] = ['B9'] if (yr in b9_by_yr) else []
+            pos = h.get('match_pos')
+            if pos == '干支':
+                detail = f"身强逢流年干{h['ln_gan']}({h['ln_gan_ss']})与支{h['ln_zhi']}本气({h['ln_zhi_main_ss']})"
+            elif pos == '干':
+                detail = f"身强逢流年干{h['ln_gan']}({h['ln_gan_ss']})"
+            else:
+                detail = f"身强逢流年支{h['ln_zhi']}本气({h['ln_zhi_main_ss']})"
+            if s2_ov:
+                detail += '（与B9同年劫财重叠，合并提示不叠算）'
+            signals.append(_make_timeline_signal(
+                'S2',
+                trigger_detail=detail,
+                overlap_ids=s2_ov,
+                hour_known=eff_hour_known,
+            ))
+
+        if yr in k9_by_yr:
+            h = k9_by_yr[yr]
+            k9_ov: List[str] = []
+            ov_notes: List[str] = []
+            if yr in s1_by_yr:
+                k9_ov.append('S1')
+                ov_notes.append(f"与S1{h['ln_zhi']}{h['day_zhi']}重叠，不叠乘倍数")
+            if yr in b9_by_yr:
+                k9_ov.append('B9')
+                ov_notes.append('与B9同年重叠，合并提示不叠算')
+            detail = f"男命流年支{h['ln_zhi']}破日支{h['day_zhi']}"
+            if ov_notes:
+                detail += f"（{'；'.join(ov_notes)}）"
+            signals.append(_make_timeline_signal(
+                'K9',
+                trigger_detail=detail,
+                overlap_ids=k9_ov,
+                hour_known=eff_hour_known,
+            ))
+
+        # --- Aux signals ---
+        if yr in lnc_branch_by_yr:
+            h = lnc_branch_by_yr[yr]
+            lnc_ov: List[str] = ['M-02'] if (yr in m02_by_yr) else []
+            detail = f"流年支{h['zhi']}本气见{h['zhi_main_ss']}({h['zhi_main_gan']})"
+            if lnc_ov:
+                detail += '（同年婚恋候选合并，非独立双倍证据）'
+            signals.append(_make_timeline_signal(
+                'liunian_cai_branch',
+                trigger_detail=detail,
+                overlap_ids=lnc_ov,
+                hour_known=eff_hour_known,
+            ))
+
+        if yr in m02_by_yr:
+            h = m02_by_yr[yr]
+            m02_ov: List[str] = ['liunian_cai_branch'] if (yr in lnc_branch_by_yr) else []
+            detail = f"{age}岁逢{h['desc']}"
+            if m02_ov:
+                detail += '（同年婚恋候选合并，非独立双倍证据）'
+            signals.append(_make_timeline_signal(
+                'M-02',
+                trigger_detail=detail,
+                overlap_ids=m02_ov,
+                hour_known=eff_hour_known,
+            ))
+
+        if yr in b9_by_yr:
+            h = b9_by_yr[yr]
+            b9_ov: List[str] = []
+            if yr in s2_by_yr:
+                b9_ov.append('S2')
+            if yr in k9_by_yr:
+                b9_ov.append('K9')
+            detail = f"男命流年干{h['ln_gan']}见劫财"
+            if b9_ov:
+                detail += f"（与{'/'.join(b9_ov)}同年重叠，合并提示不叠算）"
+            signals.append(_make_timeline_signal(
+                'B9',
+                trigger_detail=detail,
+                overlap_ids=b9_ov,
+                hour_known=eff_hour_known,
+            ))
+
+        timeline.append({
+            'year': yr,
+            'ganzhi': gz,
+            'age': age,
+            'signals': signals,
+        })
+
+    return timeline
+
+
+# ===================================================================
+# V1.2.1 双层明牌下层：纯本地离线传统看盘年度线索（未经统计验证）
+# ===================================================================
+
+TRADITIONAL_EVIDENCE_TAG = '传统视角 · 未经统计验证'
+TRADITIONAL_HOUR_UNKNOWN_NOTE = '没填出生时辰，跳过需要看时辰的那部分解读'
+
+ZHI_LIUHE_PAIRS: Dict[frozenset, str] = {
+    frozenset(('子', '丑')): '子丑合',
+    frozenset(('寅', '亥')): '寅亥合',
+    frozenset(('卯', '戌')): '卯戌合',
+    frozenset(('辰', '酉')): '辰酉合',
+    frozenset(('巳', '申')): '巳申合',
+    frozenset(('午', '未')): '午未合',
+}
+
+GAN_LU_ZHI: Dict[str, str] = {
+    '甲': '寅', '乙': '卯', '丙': '巳', '丁': '午', '戊': '巳',
+    '己': '午', '庚': '申', '辛': '酉', '壬': '亥', '癸': '子',
+}
+
+GAN_YANGREN_ZHI: Dict[str, str] = {
+    '甲': '卯', '丙': '午', '戊': '午', '庚': '酉', '壬': '子',
+}
+
+GAN_DIWANG_YIN_ZHI: Dict[str, str] = {
+    '乙': '寅', '丁': '巳', '己': '巳', '辛': '申', '癸': '亥',
+}
+
+_TRADITIONAL_SS_THEME: Dict[str, str] = {
+    '正官': '扛事守规',
+    '七杀': '顶压闯关',
+    '正印': '学习照应',
+    '偏印': '埋头琢磨',
+    '比肩': '单干竞争',
+    '劫财': '合伙分钱',
+    '食神': '产出放松',
+    '伤官': '点子口舌',
+    '正财': '挣钱算账',
+    '偏财': '门路起伏',
+}
+
+# 每个十神：(往好里看, 要留心)，自然大白话、两面分量相当、主卡不塞术语
+_TRADITIONAL_SS_TWO_SIDED: Dict[str, Tuple[str, str]] = {
+    '正官': ('容易得到认可、接手正经事，或者进到更正规的平台', '规矩和管束会变多，不那么自由，也容易背上不少担子'),
+    '七杀': ('顶住压力容易闯出点事、扛下难题', '竞争和摩擦会变多，容易累，也容易碰上不太顺心的人和事'),
+    '正印': ('适合学东西、考证，也容易得到长辈或身边人的照应', '容易图安稳、想得多做得少，或者被家里琐事牵绊住'),
+    '偏印': ('适合沉下心琢磨一门手艺或专业，自己想问题比较透', '容易钻牛角尖、想太多、不太爱跟人打交道，点子落不了地'),
+    '比肩': ('靠自己扛事更有劲，也容易遇到同辈搭把手、一起干', '争抢和分利益的事变多，人也容易拧，合伙和花钱容易闹分歧'),
+    '劫财': ('走动和人脉活络，容易跟朋友搭伙办事、互相帮衬', '容易破财、被人分走好处，借钱或合伙要防着吃亏'),
+    '食神': ('状态比较松弛，手艺、表达和口福不错，容易做出点实打实的东西', '容易贪图舒服、犯懒拖延，吃喝玩乐的花销也容易变大'),
+    '伤官': ('脑子活、点子多，敢说敢表现，容易靠本事出彩', '嘴直容易招口舌是非，和领导、规矩对着干，闹大了容易惹麻烦'),
+    '正财': ('适合踏踏实实挣钱存钱，一点点把日子过稳', '操心劳累，该花的钱和担子都不轻，容易为钱发愁'),
+    '偏财': ('外面门路和人脉多，容易碰上顺手挣点外快的机会', '手头起伏大、大进大出，爱折腾或乱投资容易赔钱'),
+}
+
+# 感情相关按性别写（纯大白话，不露官星/杀星/财星/劫财/伤官等术语）
+_TRADITIONAL_SS_TWO_SIDED_BY_GENDER: Dict[Tuple[str, str], Tuple[str, str]] = {
+    ('女', '正官'): ('容易得到认可、接手正经事；感情上也有机会谈恋爱或结婚', '规矩和压力会变多；感情上也可能觉得被管着、不自在，或者闹别扭、分手'),
+    ('女', '七杀'): ('顶住压力容易闯出点事、扛下难题；感情上也有机会遇到对象或定下来', '竞争和摩擦会变多，容易累；感情上也可能起纠葛、吵架甚至分手'),
+    ('男', '正财'): ('适合踏踏实实挣钱存钱；感情上也有机会谈恋爱或结婚', '操心劳累、花销担子不轻；感情上也可能闹别扭、分手，或者因为钱起争执'),
+    ('男', '偏财'): ('外面门路和人脉多，容易碰上挣外快的机会；感情上也有机会遇到新缘分', '手头起伏大、花钱大进大出；感情上也可能惹出纠葛、烂桃花是非'),
+    ('男', '劫财'): ('走动和人脉活络，容易跟朋友搭伙办事、互相帮衬', '容易破财、被人分走好处；感情上也容易出波折，比如遇到竞争、插足或者分手'),
+    ('女', '伤官'): ('脑子活、点子多，敢说敢表现，容易靠本事出彩', '嘴直容易招口舌、顶撞规矩；感情上也容易出波折，比如和伴侣吵架甚至分手'),
+}
+
+
+def _traditional_two_sided(ss: str, gender: Optional[str]) -> Tuple[str, str]:
+    """返回某十神“往好里看 / 要留心”两句；性别已知时感情相关十神按性别改写。"""
+    hit = _TRADITIONAL_SS_TWO_SIDED_BY_GENDER.get((gender or '', ss))
+    if hit:
+        return hit
+    return _TRADITIONAL_SS_TWO_SIDED.get(ss, ('', ''))
+
+
+def _traditional_two_sided_text(ss: str, gender: Optional[str]) -> str:
+    good, bad = _traditional_two_sided(ss, gender)
+    if not good or not bad:
+        return '按目前信息，老说法里看不出明显偏向。'
+    return f'往好里看：{good}。要留心：{bad}。'
+
+
+_PILLAR_BRANCH_LABELS: Tuple[str, str, str, str] = ('年支', '月支', '日支', '时支')
+
+
+def _classify_traditional_strength(raw_strength: Any) -> Tuple[Optional[str], str]:
+    """仅在 hour_known=True 时将原局旺衰文案归入 weak / balanced / strong 三档并返回简短标签。"""
+    text = str(raw_strength or '').strip()
+    if not text:
+        return None, ''
+    short_label = text.split('（')[0].split('(')[0].strip()
+    if '身弱' in short_label or '极弱' in short_label:
+        return 'weak', short_label
+    if '身旺' in short_label or '身强' in short_label:
+        return 'strong', short_label
+    if '中和' in short_label:
+        return 'balanced', short_label
+    return None, short_label
+
+
+def _pick_traditional_theme(
+    ln_gan_ss: str,
+    ln_zhi_ss: str,
+    strength_bucket: Optional[str],
+    hour_known: bool,
+) -> str:
+    """按流年干支十神（已知时辰时结合强弱）确定性映射 2–4 字中性大白话主题词（不含十神术语）。"""
+    if ln_gan_ss == '正印' and ln_zhi_ss in BI_JIE_SS:
+        return '学习攒劲'
+    if hour_known and strength_bucket == 'strong':
+        if ln_gan_ss == '比肩':
+            return '竞争守界'
+        if ln_gan_ss == '劫财':
+            return '分钱守界'
+    if hour_known and strength_bucket == 'weak':
+        if ln_gan_ss == '劫财':
+            return '搭伙互助'
+    return _TRADITIONAL_SS_THEME.get(ln_gan_ss) or _TRADITIONAL_SS_THEME.get(ln_zhi_ss) or '倾向不明'
+
+
+def _describe_branch_root_role(day_gan: str, zhi: str) -> str:
+    """客观标注流年地支是否为日主建禄、羊刃或帝旺旺根。"""
+    if GAN_LU_ZHI.get(day_gan) == zhi:
+        return '建禄/旺根'
+    if GAN_YANGREN_ZHI.get(day_gan) == zhi:
+        return '羊刃/旺根'
+    if GAN_DIWANG_YIN_ZHI.get(day_gan) == zhi:
+        return '帝旺/旺根'
+    return ''
+
+
+def build_traditional_annual_notes(
+    chart: Optional[Dict[str, Any]],
+    gender: Optional[str] = None,
+    hour_known: Optional[bool] = None,
+) -> List[Dict[str, Any]]:
+    """
+    纯本地离线传统看盘年度线索（零网络、零 API Key、未经统计验证）。
+    - 覆盖 chart['大运'] 中全部 liu_nian 年份，按公历整数 year 升序去重；
+    - age 严格取八字 liu_nian['age']；
+    - 依据严格限于通用八字客观结构（流年干支本气十神、大运十神、原局干支与六冲/六合）；
+    - hour_known=False 时严禁使用依赖时柱的原局 strength 或时支冲合，并在 hour_note 明确标注。
+    """
+    if not isinstance(chart, dict) or not chart:
+        return []
+
+    eff_chart: Dict[str, Any] = dict(chart)
+    norm_gender = _normalize_timeline_gender(gender)
+    if norm_gender is not None:
+        eff_chart['性别'] = norm_gender
+
+    if hour_known is not None:
+        explicit_hk = _normalize_hour_known_flag(hour_known, default=True)
+        if not explicit_hk:
+            eff_chart['hour_known'] = False
+    else:
+        explicit_hk = None
+
+    ctx = _extract_context(eff_chart)
+    eff_hour_known = bool(ctx.get('hour_known', True)) if explicit_hk is None else (explicit_hk and bool(ctx.get('hour_known', True)))
+    day_gan = ctx['day_gan']
+    pillars = ctx['pillars']
+    dayun_steps = ctx['dayun_steps']
+
+    raw_dy = eff_chart.get('大运')
+    if isinstance(raw_dy, dict):
+        steps = raw_dy.get('steps') or []
+    elif isinstance(raw_dy, list):
+        steps = raw_dy
+    else:
+        steps = []
+
+    by_year: Dict[int, Tuple[str, int]] = {}
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        for ln in step.get('liu_nian') or ():
+            if not isinstance(ln, dict):
+                continue
+            yr_raw = ln.get('year')
+            age_raw = ln.get('age')
+            if yr_raw is None or age_raw is None:
+                continue
+            yr = int(yr_raw)
+            if yr in by_year:
+                continue
+            gz = str(ln.get('gan_zhi') or '').strip()
+            if len(gz) < 2:
+                g = str(ln.get('gan') or '').strip()
+                z = str(ln.get('zhi') or '').strip()
+                gz = (g + z) if (g and z) else year_to_gan_zhi(yr)
+            by_year[yr] = (gz[:2], int(age_raw))
+
+    if not by_year:
+        return []
+
+    # 按 eff_hour_known 严格隔离原局干支（hour_known=False 时绝不读取时柱与原局旺衰）
+    allowed_indices = (0, 1, 2, 3) if eff_hour_known else (0, 1, 2)
+    safe_natal_branches: List[Tuple[int, str]] = []
+    safe_natal_stems_other: List[Tuple[int, str, str]] = []
+    safe_ss_ming = set()
+    if day_gan and len(pillars) >= 3:
+        for idx in allowed_indices:
+            if idx >= len(pillars) or not isinstance(pillars[idx], dict):
+                continue
+            p = pillars[idx]
+            if p.get('unknown'):
+                continue
+            g = str(p.get('gan') or '')
+            z = str(p.get('zhi') or '')
+            if z in ZHI_HIDE_GANS:
+                safe_natal_branches.append((idx, z))
+                main_ss = get_zhi_main_shi_shen(day_gan, z)
+                if main_ss:
+                    safe_ss_ming.add(main_ss)
+            if idx != 2 and g in GAN_WX:
+                ss_g = get_shi_shen(day_gan, g)
+                if ss_g:
+                    safe_natal_stems_other.append((idx, g, ss_g))
+                    safe_ss_ming.add(ss_g)
+
+    has_natal_cai_guan = bool((CAI_SS & safe_ss_ming) and (GUAN_SHA_SS & safe_ss_ming))
+    has_cai_or_guan_tou = any(ss in (CAI_SS | GUAN_SHA_SS) for _, _, ss in safe_natal_stems_other)
+
+    if eff_hour_known:
+        strength_bucket, strength_label = _classify_traditional_strength((ctx.get('ba') or {}).get('strength'))
+    else:
+        strength_bucket, strength_label = None, ''
+
+    hour_note = '' if eff_hour_known else TRADITIONAL_HOUR_UNKNOWN_NOTE
+
+    notes: List[Dict[str, Any]] = []
+    for yr in sorted(by_year.keys()):
+        gz, age = by_year[yr]
+        ln_gan = gz[0] if len(gz) >= 1 else ''
+        ln_zhi = gz[1] if len(gz) >= 2 else ''
+        ln_gan_ss = get_shi_shen(day_gan, ln_gan) if (day_gan and ln_gan) else ''
+        ln_zhi_ss = get_zhi_main_shi_shen(day_gan, ln_zhi) if (day_gan and ln_zhi) else ''
+
+        dy_step = _find_dayun_for_year(dayun_steps, yr)
+        dy_gz, dy_gan, dy_zhi = _get_step_gz(dy_step) if dy_step else ('', '', '')
+        dy_gan_ss = get_shi_shen(day_gan, dy_gan) if (day_gan and dy_gan) else ''
+        dy_zhi_ss = get_zhi_main_shi_shen(day_gan, dy_zhi) if (day_gan and dy_zhi) else ''
+
+        theme = _pick_traditional_theme(ln_gan_ss, ln_zhi_ss, strength_bucket, eff_hour_known)
+        action_hint = ''
+
+        first_sent = _traditional_two_sided_text(ln_gan_ss, norm_gender)
+
+        dayun_is_yin = (dy_gan_ss in YIN_XIAO_SS) or (dy_zhi_ss in YIN_XIAO_SS)
+        ln_helps_self = (ln_gan_ss in (BI_JIE_SS | YIN_XIAO_SS)) or (ln_zhi_ss in (BI_JIE_SS | YIN_XIAO_SS))
+        ln_bijie_heavy = (ln_gan_ss in BI_JIE_SS) or (ln_zhi_ss in BI_JIE_SS)
+        ln_drain = ln_gan_ss in (CAI_SS | GUAN_SHA_SS | SHI_SHANG_SS)
+        tail = '具体好坏还得看自己怎么选。'
+
+        if eff_hour_known and strength_bucket == 'weak':
+            if ln_helps_self:
+                if dayun_is_yin and has_natal_cai_guan and has_cai_or_guan_tou:
+                    second_sent = (
+                        '按底子偏弱的老看法，这一年外头帮衬多一点，扛事会轻松些，读书或工作平台也常一起看；'
+                        + tail
+                    )
+                else:
+                    second_sent = '按底子偏弱的老看法，这一年外头帮衬多一点，扛事会轻松些；' + tail
+            elif ln_drain:
+                second_sent = '按底子偏弱的老看法，这一年费心耗力的事偏多，精力容易吃紧；' + tail
+            else:
+                second_sent = '这一年帮衬和消耗都不算明显，' + tail
+        elif eff_hour_known and strength_bucket == 'strong':
+            if ln_bijie_heavy:
+                second_sent = '按底子偏旺的老看法，这一年同类帮手再叠加，更容易起竞争和分钱的事，分寸和边界要留心；' + tail
+            elif ln_drain:
+                second_sent = '按底子偏旺的老看法，这一年劲儿有地方使、容易干出动静，但同样费精力；' + tail
+            elif ln_gan_ss in YIN_XIAO_SS:
+                second_sent = '按底子偏旺的老看法，这一年身边照顾和助力多，但也更容易想得多、动得少；' + tail
+            else:
+                second_sent = '这一年整体偏向不算明显，' + tail
+        else:
+            second_sent = ''
+
+        summary = first_sent + second_sent
+
+        # 客观结构依据列表
+        details: List[str] = []
+        if ln_gan and ln_zhi:
+            root_role = _describe_branch_root_role(day_gan, ln_zhi) if day_gan else ''
+            if root_role:
+                details.append(f'流年天干{ln_gan}为{ln_gan_ss}，地支{ln_zhi}本气为{ln_zhi_ss}（日主{root_role}）')
+            else:
+                details.append(f'流年天干{ln_gan}为{ln_gan_ss}，地支{ln_zhi}本气为{ln_zhi_ss}')
+
+        if dy_gz:
+            dy_line = f'所在大运为{dy_gz}（天干{dy_gan_ss}、地支本气{dy_zhi_ss}）'
+            if eff_hour_known and strength_label:
+                dy_line += f'；原局旺衰参考为{strength_label}'
+            details.append(dy_line)
+        elif eff_hour_known and strength_label:
+            details.append(f'原局旺衰参考为{strength_label}')
+
+        # 原局地支六冲 / 六合客观线索（hour_known=False 时严格排除时支）
+        if ln_zhi:
+            chong_hits: List[str] = []
+            he_hits: List[str] = []
+            for p_idx, n_zhi in safe_natal_branches:
+                if p_idx == 3 and not eff_hour_known:
+                    continue
+                pair = frozenset((ln_zhi, n_zhi))
+                p_label = _PILLAR_BRANCH_LABELS[p_idx]
+                if pair in DAY_BRANCH_CHONG_PAIRS:
+                    chong_hits.append(f'{p_label}{n_zhi}（{DAY_BRANCH_CHONG_PAIRS[pair]}）')
+                elif pair in ZHI_LIUHE_PAIRS:
+                    he_hits.append(f'{p_label}{n_zhi}（{ZHI_LIUHE_PAIRS[pair]}）')
+            rel_clauses: List[str] = []
+            if chong_hits:
+                rel_clauses.append(f'流年支{ln_zhi}与{"、".join(chong_hits)}')
+            if he_hits:
+                rel_clauses.append(f'流年支{ln_zhi}与{"、".join(he_hits)}')
+            if rel_clauses:
+                details.append('原局地支互动：' + '；'.join(rel_clauses))
+
+        notes.append({
+            'year': yr,
+            'ganzhi': gz,
+            'age': age,
+            'theme': theme,
+            'summary': summary,
+            'action_hint': action_hint,
+            'details': details,
+            'evidence_tag': TRADITIONAL_EVIDENCE_TAG,
+            'hour_note': hour_note,
+        })
+
+    return notes
+
+
+# ===================================================================
+# V1.2.2 时间轴体验升级：十年大运背景带 + 原局伪口诀数据辟谣卡
+# ===================================================================
+
+DAYUN_HOUR_UNKNOWN_NOTE = '时辰没填，换大运的年份只是按节气大概估的，实际可能差几个月。'
+
+_DAYUN_BAND_SS_THEME: Dict[str, str] = {
+    '正印': '学习与照应',
+    '偏印': '琢磨与独处',
+    '比肩': '单干与竞争',
+    '劫财': '合伙与分钱',
+    '食神': '产出与放松',
+    '伤官': '才华与口舌',
+    '正财': '挣钱与算账',
+    '偏财': '门路与起伏',
+    '正官': '扛事与规矩',
+    '七杀': '压力与闯关',
+}
+
+_DAYUN_SWITCH_SUFFIX = (
+    '这一年正好赶上换大运，生活和重心常会跟着翻篇过渡，'
+    '好坏都不提前下定论，关键还得看自己的选择和现实情况。'
+)
+
+
+def build_annual_dayun_bands(
+    chart: Optional[Dict[str, Any]],
+    gender: Optional[str] = None,
+    timeline_years: Optional[Sequence[int]] = None,
+    hour_known: Optional[bool] = None,
+) -> List[Dict[str, Any]]:
+    """
+    纯本地确定性十年大运背景带（按 timeline_years 逐年对齐，零网络、零 API Key）。
+    - 每条返回：{year, age, dayun_ganzhi, dayun_start_year, dayun_end_year, is_dayun_switch, theme, summary, hour_note}
+    - theme 为 2–6 字纯大白话十年主旋律（不露十神术语）；
+    - is_dayun_switch 在大运切换当年标 True（注明人生阶段翻页，不吹吉凶）；
+    - hour_known=False 时 hour_note 固定写「时辰未提供，大运切换年份按节气估算，实际可能差数月。」；否则 ""。
+    """
+    if not isinstance(chart, dict) or not chart:
+        return []
+
+    eff_chart: Dict[str, Any] = dict(chart)
+    norm_gender = _normalize_timeline_gender(gender)
+    if norm_gender is not None:
+        eff_chart['性别'] = norm_gender
+
+    if hour_known is not None:
+        explicit_hk = _normalize_hour_known_flag(hour_known, default=True)
+        if not explicit_hk:
+            eff_chart['hour_known'] = False
+    else:
+        explicit_hk = None
+
+    ctx = _extract_context(eff_chart)
+    eff_hour_known = (
+        bool(ctx.get('hour_known', True))
+        if explicit_hk is None
+        else (explicit_hk and bool(ctx.get('hour_known', True)))
+    )
+    day_gan = ctx['day_gan']
+
+    raw_dy = eff_chart.get('大运')
+    if isinstance(raw_dy, dict):
+        steps = raw_dy.get('steps') or []
+    elif isinstance(raw_dy, list):
+        steps = raw_dy
+    else:
+        steps = []
+
+    age_by_year: Dict[int, int] = {}
+    step_by_ln_year: Dict[int, Dict[str, Any]] = {}
+    all_ln_years: List[int] = []
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        for ln in step.get('liu_nian') or ():
+            if not isinstance(ln, dict):
+                continue
+            yr_raw = ln.get('year')
+            age_raw = ln.get('age')
+            if yr_raw is None:
+                continue
+            yr = int(yr_raw)
+            if yr not in step_by_ln_year:
+                step_by_ln_year[yr] = step
+                all_ln_years.append(yr)
+            if age_raw is not None and yr not in age_by_year:
+                age_by_year[yr] = int(age_raw)
+
+    if timeline_years is None:
+        target_years = sorted(set(all_ln_years))
+    else:
+        seen_yrs = set()
+        target_years = []
+        for y in timeline_years:
+            try:
+                yi = int(y)
+            except (TypeError, ValueError):
+                continue
+            if yi not in seen_yrs:
+                seen_yrs.add(yi)
+                target_years.append(yi)
+
+    if not target_years:
+        return []
+
+    ref_year_age: Optional[Tuple[int, int]] = None
+    if age_by_year:
+        first_yr = min(age_by_year.keys())
+        ref_year_age = (first_yr, age_by_year[first_yr])
+
+    def _find_any_step(yr: int) -> Optional[Dict[str, Any]]:
+        if yr in step_by_ln_year:
+            return step_by_ln_year[yr]
+        for st in steps:
+            if not isinstance(st, dict):
+                continue
+            sy = st.get('start_year')
+            ey = st.get('end_year')
+            if sy is not None and ey is not None and int(sy) <= yr <= int(ey):
+                return st
+        return None
+
+    # 判断是否存在童限或前序大运步，避免极少数 1 岁即起运的首年误标切换
+    first_formal_step_id: Optional[int] = None
+    has_childhood_step = False
+    for st in steps:
+        if not isinstance(st, dict):
+            continue
+        gz_st, _, _ = _get_step_gz(st)
+        if st.get('is_childhood') or not gz_st:
+            has_childhood_step = True
+        elif first_formal_step_id is None:
+            first_formal_step_id = id(st)
+
+    hour_note = '' if eff_hour_known else DAYUN_HOUR_UNKNOWN_NOTE
+
+    bands: List[Dict[str, Any]] = []
+    for yr in target_years:
+        age_val: Optional[int] = age_by_year.get(yr)
+        if age_val is None and ref_year_age is not None:
+            age_val = ref_year_age[1] + (yr - ref_year_age[0])
+
+        step = _find_any_step(yr)
+        if step is None:
+            bands.append({
+                'year': yr,
+                'age': age_val,
+                'dayun_ganzhi': '',
+                'dayun_start_year': None,
+                'dayun_end_year': None,
+                'is_dayun_switch': False,
+                'theme': '暂无参考',
+                'summary': '这一年不在已排出的十年大运里，大运这块没法给参考。',
+                'hour_note': hour_note,
+            })
+            continue
+
+        sy_raw = step.get('start_year')
+        ey_raw = step.get('end_year')
+        dy_start = int(sy_raw) if sy_raw is not None else None
+        dy_end = int(ey_raw) if ey_raw is not None else None
+        dy_gz, dy_gan, dy_zhi = _get_step_gz(step)
+        is_child = bool(step.get('is_childhood')) or len(dy_gz) < 2
+
+        if is_child:
+            bands.append({
+                'year': yr,
+                'age': age_val,
+                'dayun_ganzhi': '',
+                'dayun_start_year': dy_start,
+                'dayun_end_year': dy_end,
+                'is_dayun_switch': False,
+                'theme': '成长打底',
+                'summary': '还没进正式的十年大运，主要是家里照顾、长身体和打基础的阶段。',
+                'hour_note': hour_note,
+            })
+            continue
+
+        dy_gan_ss = get_shi_shen(day_gan, dy_gan) if (day_gan and dy_gan) else ''
+        dy_zhi_ss = get_zhi_main_shi_shen(day_gan, dy_zhi) if (day_gan and dy_zhi) else ''
+        band_ss = dy_gan_ss if dy_gan_ss in _DAYUN_BAND_SS_THEME else dy_zhi_ss
+        theme = _DAYUN_BAND_SS_THEME.get(band_ss) or '暂无参考'
+        if band_ss in _DAYUN_BAND_SS_THEME:
+            base_summary = f'这十年大概围绕“{theme}”转。' + _traditional_two_sided_text(band_ss, norm_gender)
+        else:
+            base_summary = '这十年的大运信息不全，没法给参考。'
+
+        start_age_raw = step.get('start_age')
+        is_birth_first_step = (
+            id(step) == first_formal_step_id
+            and not has_childhood_step
+            and start_age_raw is not None
+            and int(start_age_raw) <= 1
+        )
+        is_switch = bool(dy_start is not None and yr == dy_start and not is_birth_first_step)
+        summary = f'{base_summary}{_DAYUN_SWITCH_SUFFIX}' if is_switch else base_summary
+
+        bands.append({
+            'year': yr,
+            'age': age_val,
+            'dayun_ganzhi': dy_gz,
+            'dayun_start_year': dy_start,
+            'dayun_end_year': dy_end,
+            'is_dayun_switch': is_switch,
+            'theme': theme,
+            'summary': summary,
+            'hour_note': hour_note,
+        })
+
+    return bands
+
+
+STATIC_MYTH_BUSTER_SCOPE_NOTE = '这里只查了这一句老话本身准不准，不代替看整个盘，也不是打包票说不会遇事。'
+
+STATIC_SANXING_PAIRS: Dict[frozenset, str] = {
+    frozenset(('寅', '巳')): '寅巳',
+    frozenset(('巳', '申')): '巳申',
+    frozenset(('寅', '申')): '寅申',
+    frozenset(('丑', '戌')): '丑戌',
+    frozenset(('戌', '未')): '戌未',
+    frozenset(('丑', '未')): '丑未',
+}
+
+# 原局财库映射：甲乙木财为土（财库归属流派有争议），严格跳过不误报
+STATIC_WEALTH_TOMB_MAP: Dict[str, str] = {
+    '戊': '辰', '己': '辰',
+    '壬': '戌', '癸': '戌',
+    '丙': '丑', '丁': '丑',
+    '庚': '未', '辛': '未',
+}
+
+
+def build_static_myth_busters(
+    chart: Optional[Dict[str, Any]],
+    gender: Optional[str] = None,
+    hour_known: Optional[bool] = None,
+) -> List[Dict[str, Any]]:
+    """
+    纯本地确定性原局静态伪口诀数据辟谣卡（仅保留精琢自建两千余例干净样本亲测过的 3 条静态特征，未命中返回 []）。
+    - static_sanxing: 四支含异支三刑对 {寅巳,巳申,寅申,丑戌,戌未,丑未}（排除自刑；hour_known=False 仅查年月日三柱）；
+    - static_jie_chuan_spouse: 年/月/时支（hour_known=False 仅查年/月支）存在本气为比肩/劫财且六害（穿）日支；
+    - static_no_wealth_tomb: 仅 hour_known=True 时检查，戊己无辰、壬癸无戌、丙丁无丑、庚辛无未（甲乙跳过不误报）。
+    """
+    if not isinstance(chart, dict) or not chart:
+        return []
+
+    eff_chart: Dict[str, Any] = dict(chart)
+    norm_gender = _normalize_timeline_gender(gender)
+    if norm_gender is not None:
+        eff_chart['性别'] = norm_gender
+
+    if hour_known is not None:
+        explicit_hk = _normalize_hour_known_flag(hour_known, default=True)
+        if not explicit_hk:
+            eff_chart['hour_known'] = False
+    else:
+        explicit_hk = None
+
+    ctx = _extract_context(eff_chart)
+    eff_hour_known = (
+        bool(ctx.get('hour_known', True))
+        if explicit_hk is None
+        else (explicit_hk and bool(ctx.get('hour_known', True)))
+    )
+    pillars = ctx['pillars']
+    day_gan = ctx['day_gan']
+    day_zhi = ctx['day_zhi']
+
+    if not pillars or len(pillars) < 3:
+        return []
+
+    allowed_indices = (0, 1, 2, 3) if eff_hour_known else (0, 1, 2)
+    safe_pillars: List[Tuple[int, str, str]] = []
+    for idx in allowed_indices:
+        if idx >= len(pillars) or not isinstance(pillars[idx], dict):
+            continue
+        p = pillars[idx]
+        if p.get('unknown'):
+            continue
+        g = str(p.get('gan') or '')
+        z = str(p.get('zhi') or '')
+        if g in GAN_WX and z in ZHI_HIDE_GANS:
+            safe_pillars.append((idx, g, z))
+
+    if not safe_pillars:
+        return []
+
+    busters: List[Dict[str, Any]] = []
+
+    # 1) static_sanxing：四支（未知时辰查年月日三柱）含异支三刑对（严格排除自刑与子卯）
+    checked_branches = [z for _, _, z in safe_pillars]
+    has_static_sanxing = False
+    for i in range(len(checked_branches)):
+        for j in range(i + 1, len(checked_branches)):
+            b1, b2 = checked_branches[i], checked_branches[j]
+            if b1 != b2 and frozenset((b1, b2)) in STATIC_SANXING_PAIRS:
+                has_static_sanxing = True
+                break
+        if has_static_sanxing:
+            break
+
+    if has_static_sanxing:
+        busters.append({
+            'id': 'static_sanxing',
+            'label': '命里带三刑',
+            'myth': '老话常吓人说：“命里带三刑，容易招灾惹祸、吃官司，或者连累家人。”',
+            'truth': (
+                '咱们拿自己两千多份样本查过，光看出生盘里带三刑，生病、坎坷的记录和样本里平时的水平差不多，没明显更多。'
+                '另外也有外部公开研究（上万人的资料）也表明：光看原局带三刑，没更倒霉。'
+            ),
+            'scope_note': STATIC_MYTH_BUSTER_SCOPE_NOTE,
+            'dynamic_distinction': '这里查的是出生盘里本来就带三刑；如果是走到某一年正好冲到、刑到或害到，看上面的年度统计提示。',
+            'source_ref': '依据：精琢自己两千多份样本查验结果（和样本平时水平差不多）；外部公开研究的对方原始数据暂未复核',
+        })
+
+    # 2) static_jie_chuan_spouse：年/月/时支（未知时辰仅年/月支）本气为比肩/劫财且六害（穿）日支
+    if day_gan in GAN_WX and day_zhi in ZHI_HIDE_GANS:
+        has_jie_chuan = False
+        for idx, _, z in safe_pillars:
+            if idx == 2:
+                continue
+            if z != day_zhi and frozenset((z, day_zhi)) in DAY_BRANCH_HAI_PAIRS:
+                if get_zhi_main_shi_shen(day_gan, z) in BI_JIE_SS:
+                    has_jie_chuan = True
+                    break
+        if has_jie_chuan:
+            busters.append({
+                'id': 'static_jie_chuan_spouse',
+                'label': '比劫穿夫妻宫',
+                'myth': '常见老话吓人说：“比劫穿夫妻宫，婚姻不稳、容易闹变故。”',
+                'truth': (
+                    '咱们拿自己两千多份样本查过，光看这一条，离婚和婚变的记录和样本里平时的水平差不多，甚至略低一点，没明显更多。'
+                    '另外也有外部公开研究（五千多人的资料）也表明：离婚比例没更高。'
+                ),
+                'scope_note': STATIC_MYTH_BUSTER_SCOPE_NOTE,
+                'dynamic_distinction': '这里查的是出生盘本身的固定写法；如果是走到某一年正好碰上变动，看上面的年度统计提示。',
+                'source_ref': '依据：精琢自己两千多份样本查验结果（和样本平时水平差不多或略低）；外部公开研究的对方原始数据暂未复核',
+            })
+
+    # 3) static_no_wealth_tomb：仅 hour_known=True 且四柱齐全时检查（戊己无辰、壬癸无戌、丙丁无丑、庚辛无未；甲乙跳过）
+    if eff_hour_known and len(safe_pillars) == 4 and day_gan in STATIC_WEALTH_TOMB_MAP:
+        tomb_zhi = STATIC_WEALTH_TOMB_MAP[day_gan]
+        four_branches = {z for _, _, z in safe_pillars}
+        if tomb_zhi not in four_branches:
+            busters.append({
+                'id': 'static_no_wealth_tomb',
+                'label': '命里没财库',
+                'myth': '常见老话常说：“命里没财库，攒不住钱，赚多少漏多少。”',
+                'truth': (
+                    '咱们拿自己两千多份样本查过，光看出生盘里有没有财库，攒钱和财富记录和样本里平时的水平差不多，没明显高低差。'
+                    '另外也有外部公开研究（三千多份有财富记录的资料）也表明：有没有财库，贫富没明显差。'
+                ),
+                'scope_note': STATIC_MYTH_BUSTER_SCOPE_NOTE,
+                'dynamic_distinction': '这里查的是出生盘里“没财库”这一条；具体到哪一年容易破财，看上面的年度统计提示。',
+                'source_ref': '依据：精琢自己两千多份样本查验结果（和样本平时水平差不多）；外部公开研究的对方原始数据暂未复核',
+            })
+
+    return busters

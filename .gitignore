@@ -10,6 +10,8 @@ venv/
 .env
 .env.*
 !.env.example
+private_token_plan.env
+contacts.json
 *.key
 *.pem
 
@@ -21,6 +23,9 @@ Thumbs.db
 
 # Private datasets, books & local backups (never commit!)
 backups/
+dist/
+verification/
+jz_contest/
 _v52_draft/
 *.pdf
 *.baiduyun.p.downloading

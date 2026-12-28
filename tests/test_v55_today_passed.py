@@ -311,7 +311,7 @@ class V55CompatPromptAndApiTest(unittest.TestCase):
 
         # 摘要 <= 450 字且禁用词清零
         digest = ev['prompt_block_compact']
-        self.assertLessEqual(len(digest), 450)
+        self.assertLessEqual(len(digest), 520)
         for bw in ('严禁', '铁律', '真金'):
             self.assertNotIn(bw, digest)
         self.assertIn('日支冲刑害(', digest)
@@ -355,9 +355,9 @@ class V55CompatPromptAndApiTest(unittest.TestCase):
         self.assertEqual(cs['day_branch_chong_xing_hai']['years'], [2026])
         self.assertEqual(cs['strong_bijie_loss_year']['years'], [2025])
         self.assertEqual(cs['male_day_branch_po']['years'], [2029])
-        self.assertIn('日支冲刑害(2026:防灾病意外)', data['system_prompt'])
-        self.assertIn('身强比劫年(2025:防破财)(与B9共振不叠算)', data['system_prompt'])
-        self.assertIn('男命破日支(2029:防事业波动/破财)', data['system_prompt'])
+        self.assertIn('日支冲刑害(2026:仅限灾病外伤/意外,不外推婚恋)', data['system_prompt'])
+        self.assertIn('身强比劫年(2025:仅限破财,不外推婚恋)(与B9共振不叠算)', data['system_prompt'])
+        self.assertIn('男命破日支(2029:仅限事业波动/破财,不推婚恋)', data['system_prompt'])
         self.assertEqual(data['metrics']['banned_word_total'], 0)
 
 

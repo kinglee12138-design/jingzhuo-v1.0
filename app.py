@@ -6,12 +6,16 @@
 - AI 解盘：支持阿里云百炼 Qwen（OpenAI 兼容流式 SSE）及自定义紫微断命法规则库
 """
 
+from datetime import datetime, timezone
 import json
 import os
 import re
 import sys
+import tempfile
+import threading
 import urllib.error
 import urllib.request
+import uuid
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
@@ -25,7 +29,14 @@ from bazi_pan import (
     get_leap_month,
     pa_pan,
 )
-from bazi_calibration import evaluate_calibrated_signals, resolve_bazi_chart
+from bazi_calibration import (
+    build_annual_dayun_bands,
+    build_risk_timeline,
+    build_static_myth_busters,
+    build_traditional_annual_notes,
+    evaluate_calibrated_signals,
+    resolve_bazi_chart,
+)
 from sizhu_reverse import parse_sizhu_input, reverse_sizhu
 from spec.build_prompt import BANNED_WORDS, load_registry, render_checklist
 
@@ -37,13 +48,24 @@ VALID_RESPONSE_STYLES = ('plain', 'pro')
 COMPACT_OVER_8K_THRESHOLD = 8000
 RULES_PATH = os.path.join(BASE_DIR, 'ziwei_rules.md')
 
+
+def _env_flag(name: str) -> bool:
+    return str(os.environ.get(name, '')).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+DESKTOP_MODE = _env_flag('JINGZHUO_DESKTOP_MODE')
+SKIP_ENV_FILE = DESKTOP_MODE or _env_flag('JINGZHUO_SKIP_ENV_FILE')
+DATA_DIR = os.environ.get('JINGZHUO_DATA_DIR', '').strip()
+
 AI_ENV_FILE = (
     os.environ.get('AIXIANGFA_EVAL_ENV')
     or os.path.expanduser('~/.aixiangfa_eval.env')
 )
+BUNDLED_TOKEN_PLAN_ENV = os.path.join(BASE_DIR, 'private_token_plan.env')
 
 
-def _load_env_file(path: str) -> None:
+def _parse_env_file(path: str) -> dict:
+    values = {}
     try:
         with open(path, 'r', encoding='utf-8') as f:
             for raw in f:
@@ -54,18 +76,23 @@ def _load_env_file(path: str) -> None:
                 key = key.strip()
                 val = val.strip().strip('"').strip("'")
                 if key:
-                    os.environ[key] = val
+                    values[key] = val
     except FileNotFoundError:
         pass
+    return values
 
 
-_load_env_file(AI_ENV_FILE)
+def _load_env_file(path: str) -> None:
+    for key, val in _parse_env_file(path).items():
+        os.environ[key] = val
 
-DEFAULT_BASE_URL = os.environ.get(
-    'QWEN_BASE_URL',
-    'https://dashscope.aliyuncs.com/compatible-mode/v1',
-)
-DEFAULT_MODEL = os.environ.get('QWEN_MODEL', 'qwen-plus')
+
+if not SKIP_ENV_FILE:
+    _load_env_file(AI_ENV_FILE)
+
+_BUNDLED_TOKEN_PLAN_VALUES = _parse_env_file(BUNDLED_TOKEN_PLAN_ENV)
+_BUNDLED_TOKEN_PLAN_KEY = _BUNDLED_TOKEN_PLAN_VALUES.get('TOKEN_PLAN_API_KEY', '').strip()
+_BUNDLED_TOKEN_PLAN_BASE_URL = _BUNDLED_TOKEN_PLAN_VALUES.get('TOKEN_PLAN_BASE_URL', '').strip()
 
 TOKEN_PLAN_PRESET_ID = 'aliyun-token-plan-qwen4-max'
 TOKEN_PLAN_DEFAULT_BASE_URL = (
@@ -78,6 +105,10 @@ TOKEN_PLAN_TEMPERATURE = 0.2
 
 
 def _token_plan_base_url() -> str:
+    if _BUNDLED_TOKEN_PLAN_BASE_URL:
+        return _BUNDLED_TOKEN_PLAN_BASE_URL.strip().rstrip('/')
+    if DESKTOP_MODE:
+        return TOKEN_PLAN_DEFAULT_BASE_URL.strip().rstrip('/')
     return (
         os.environ.get('TOKEN_PLAN_BASE_URL')
         or TOKEN_PLAN_DEFAULT_BASE_URL
@@ -85,6 +116,10 @@ def _token_plan_base_url() -> str:
 
 
 def _token_plan_api_key() -> str:
+    if _BUNDLED_TOKEN_PLAN_KEY:
+        return _BUNDLED_TOKEN_PLAN_KEY
+    if DESKTOP_MODE:
+        return ''
     return (
         os.environ.get('TOKEN_PLAN_API_KEY')
         or os.environ.get('DASHSCOPE_API_KEY')
@@ -92,7 +127,41 @@ def _token_plan_api_key() -> str:
     ).strip()
 
 
+DEFAULT_BASE_URL = (
+    _token_plan_base_url()
+    if _BUNDLED_TOKEN_PLAN_KEY
+    else (
+        'https://dashscope.aliyuncs.com/compatible-mode/v1'
+        if DESKTOP_MODE
+        else os.environ.get(
+            'QWEN_BASE_URL',
+            'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        )
+    )
+)
+DEFAULT_MODEL = (
+    TOKEN_PLAN_MODEL
+    if _BUNDLED_TOKEN_PLAN_KEY
+    else ('qwen-plus' if DESKTOP_MODE else os.environ.get('QWEN_MODEL', 'qwen-plus'))
+)
+
+
+def _redact_secret(text: str, extra_secret: str = '') -> str:
+    if not text:
+        return ''
+    out = str(text)
+    for secret in (_BUNDLED_TOKEN_PLAN_KEY, str(extra_secret or '').strip()):
+        if secret:
+            out = out.replace(secret, '***')
+    return out
+
+
 def _ai_presets() -> list:
+    description = (
+        '已内置私用阿里云百炼 Token 套餐通道（qwen4-max），开箱即用无需手填 API Key。'
+        if _BUNDLED_TOKEN_PLAN_KEY
+        else '一键选用阿里云百炼 Token 套餐通道，Base URL / 模型自动填充，API Key 由服务端安全注入，无需手填。'
+    )
     return [
         {
             'id': TOKEN_PLAN_PRESET_ID,
@@ -103,7 +172,7 @@ def _ai_presets() -> list:
             'has_server_key': bool(_token_plan_api_key()),
             'temperature': TOKEN_PLAN_TEMPERATURE,
             'max_tokens': TOKEN_PLAN_MAX_TOKENS,
-            'description': '一键选用阿里云百炼 Token 套餐通道，Base URL / 模型自动填充，API Key 由服务端安全注入，无需手填。',
+            'description': description,
         },
     ]
 
@@ -183,8 +252,8 @@ PLAIN_RESPONSE_STYLE_BLOCK = (
     '4. 缺时辰或数据不足时的拦截底线仍须用直白人话优先提醒；其余情况按以下 4 段紧凑结构作答（结合用户具体问题自然微调）：\n'
     '   - **一句话定调**：直接说出核心判断，并紧扣已填现实起点锚点（未填则按常规现实基准）。\n'
     '   - **核心走向与风险提醒**：分块各用 2–4 句大白话，同时说清「主概率走向」与「同源备选风险分支」，不打太极、不下绝对铁口。\n'
-    '   - **近期关键节点**：只挑最值得留意的 1–2 个年份或阶段直接提醒机会与避坑点，不报流水账。\n'
-    '   - **两条能落地的务实建议**：给出具体、马上能照做的行动建议。'
+    '   - **近期关键节点**：只挑最值得留意的 1–2 个年份或阶段直接提醒，机会与风险两面分量相当，不报流水账。\n'
+    '   - **务实建议（有依据才给）**：有依据时给出至多两条具体、能照做的做法；没有依据就写看不出来，不为凑建议硬写，也不用安慰或打气的话。'
 )
 
 AGE_CALIBER_HARD_CONSTRAINT_HEADER = '=== 【命主年龄口径硬约束（最高优先级，先于一切推演）】 ==='
@@ -192,6 +261,20 @@ AGE_CALIBER_HARD_CONSTRAINT_BLOCK = (
     f'{AGE_CALIBER_HARD_CONSTRAINT_HEADER}\n'
     '- 命主年岁一律用八字引擎 liu_nian.age（立春换年虚岁）；禁止用农历年、紫微 nominalAge 或当前年份自行推算年岁。\n'
     '- 紫微年龄（标注为「紫微农历岁」）仅用于定位大限/流年宫位，禁止用它写命主年岁；同一段话只用一个年龄口径，并注明「虚岁」。'
+)
+
+EVIDENCE_TIER_HARD_CONSTRAINT_HEADER = '=== 【时间轴与 AI 证据分级硬约束（与前端时间轴保持同一把尺）】 ==='
+EVIDENCE_TIER_HARD_CONSTRAINT_BLOCK = (
+    f'{EVIDENCE_TIER_HARD_CONSTRAINT_HEADER}\n'
+    '- 已审核年度统计参考（仅限 7 项）：仅 S1 / S2 / K9 / B9 / liunian_cai_branch / M-02 / M-05 属于本项目已审核的年度统计参考，且均无个人绝对概率，不可表述为个人命中百分比或必然结果。\n'
+    '- 其余规则分级标注：除上述 7 项外的其余规则（如紫微大官飞权/禄入流官、流命向心财田、传统十神/冲合象法等，其中大官飞权/禄与流命向心财田在另一批样本未复现，仅 0.92 / 1.06 / 0.81）若提及，必须明确标为「传统视角 / 未复现参考」；禁止说成「高发升职」「铁定录用」「肯定发财」，须与前端时间轴口径一致。'
+)
+
+EXPERIENCE_FIRST_BLOCK = (
+    '=== 【用户亲身经历优先（细问某一年时同样适用）】 ===\n'
+    '- 用户写出的这一年实际经历是第一手事实，优先于命盘提示、统计参考与传统口诀；不得拿提示去改写、淡化或反驳用户讲的经历。\n'
+    '- 提示与用户经历对不上时，直接说对不上，并说明统计提示只是群体关联、分不出好事坏事；不得事后硬圆，也不得把坏事讲成好事。\n'
+    '- 好的、坏的都要讲；看不出来就说看不出来，不要只挑顺耳的话，也不要用建议话术替代对经历的判断。'
 )
 
 LIFE_ANCHOR_FIELDS = (
@@ -306,7 +389,17 @@ app = Flask(
 app.json.ensure_ascii = False
 
 
+def _user_rules_path() -> str:
+    if DATA_DIR:
+        return os.path.join(DATA_DIR, 'ziwei_rules.md')
+    return RULES_PATH
+
+
 def _read_rules() -> str:
+    user_path = _user_rules_path()
+    if user_path != RULES_PATH and os.path.exists(user_path):
+        with open(user_path, 'r', encoding='utf-8') as f:
+            return f.read()
     if os.path.exists(RULES_PATH):
         with open(RULES_PATH, 'r', encoding='utf-8') as f:
             return f.read()
@@ -314,7 +407,11 @@ def _read_rules() -> str:
 
 
 def _write_rules(content: str) -> None:
-    with open(RULES_PATH, 'w', encoding='utf-8') as f:
+    target = _user_rules_path()
+    parent = os.path.dirname(target)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(target, 'w', encoding='utf-8') as f:
         f.write(content)
 
 
@@ -322,12 +419,366 @@ def _resolve_api_key(payload: dict) -> str:
     req_key = str(payload.get('api_key', '') or '').strip()
     if req_key:
         return req_key
+    if _BUNDLED_TOKEN_PLAN_KEY:
+        return _BUNDLED_TOKEN_PLAN_KEY
+    if DESKTOP_MODE:
+        return ''
     return (
         os.environ.get('DASHSCOPE_API_KEY')
         or os.environ.get('QWEN_API_KEY')
         or os.environ.get('OPENAI_API_KEY')
         or ''
     ).strip()
+
+
+# =========================================================================
+# 本地命例通讯录存储（跨重启/跨随机端口持久化，原子写入 + 线程锁）
+# =========================================================================
+_CONTACTS_LOCK = threading.Lock()
+CONTACT_NAME_MAX_LEN = 40
+CONTACT_GROUP_MAX_LEN = 30
+CONTACT_NOTE_MAX_LEN = 500
+CONTACT_TEXT_MAX_LEN = 80
+CONTACT_NOTE_TITLE_MAX_LEN = 80
+CONTACT_NOTE_QUESTION_MAX_LEN = 2000
+CONTACT_NOTE_ANSWER_MAX_LEN = 50000
+CONTACT_NOTE_KEY_POINT_MAX_COUNT = 8
+CONTACT_NOTE_KEY_POINT_MAX_LEN = 300
+CONTACT_NOTE_MODEL_MAX_LEN = 80
+
+NOTE_SUMMARIZE_SYSTEM_PROMPT = (
+    '你是命理笔记提炼助手。请将下方 AI 解盘原文浓缩为 3–5 条最核心的纯干货要点。\n'
+    '严格要求：\n'
+    '1. 只用中文输出，每行 1 条，共 3–5 条，每条简明扼要（约 20–60 字）。\n'
+    '2. 不要开场白、结束语、推导过程、免责声明、Markdown 标题或星号加粗。\n'
+    '3. 只提炼原文中已经明确给出的核心结论、关键节点与可执行建议，绝不编造原文没有的内容。'
+)
+
+
+def _contacts_dir() -> str:
+    env_dir = os.environ.get('JINGZHUO_DATA_DIR', '').strip()
+    if env_dir:
+        return env_dir
+    if DATA_DIR:
+        return DATA_DIR
+    return BASE_DIR
+
+
+def _contacts_path() -> str:
+    return os.path.join(_contacts_dir(), 'contacts.json')
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+
+
+def _backup_corrupt_contacts(path: str) -> None:
+    try:
+        ts = datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')
+        bak_path = f'{path}.corrupt.{ts}.bak'
+        os.replace(path, bak_path)
+        sys.stderr.write(f'[contacts] Corrupt contacts.json backed up to {bak_path}\n')
+    except OSError as exc:
+        sys.stderr.write(f'[contacts] Failed to backup corrupt contacts.json: {exc}\n')
+
+
+def _normalize_note_record(item) -> dict:
+    if not isinstance(item, dict):
+        return None
+    nid = item.get('id')
+    if not isinstance(nid, str) or not nid.strip():
+        return None
+    answer = item.get('answer')
+    if not isinstance(answer, str) or not answer.strip():
+        return None
+    question = item.get('question') if isinstance(item.get('question'), str) else ''
+    title = item.get('title') if isinstance(item.get('title'), str) else ''
+    if not title.strip():
+        title = _default_note_title(question, answer)
+    raw_kps = item.get('key_points')
+    key_points = []
+    if isinstance(raw_kps, list):
+        for kp in raw_kps:
+            if isinstance(kp, str) and kp.strip():
+                key_points.append(kp.strip()[:CONTACT_NOTE_KEY_POINT_MAX_LEN])
+                if len(key_points) >= CONTACT_NOTE_KEY_POINT_MAX_COUNT:
+                    break
+    model = item.get('model') if isinstance(item.get('model'), str) else ''
+    created_at = item.get('created_at') if isinstance(item.get('created_at'), str) else ''
+    updated_at = item.get('updated_at') if isinstance(item.get('updated_at'), str) else created_at
+    return {
+        'id': nid.strip(),
+        'title': title.strip()[:CONTACT_NOTE_TITLE_MAX_LEN],
+        'question': question,
+        'answer': answer,
+        'key_points': key_points,
+        'model': model.strip()[:CONTACT_NOTE_MODEL_MAX_LEN],
+        'created_at': created_at,
+        'updated_at': updated_at,
+    }
+
+
+def _sort_contact_notes(notes: list) -> list:
+    return sorted(
+        notes,
+        key=lambda n: (str(n.get('created_at', '')), str(n.get('updated_at', ''))),
+        reverse=True,
+    )
+
+
+def _normalize_notes_list(raw_notes) -> list:
+    if not isinstance(raw_notes, list):
+        return []
+    cleaned = []
+    for item in raw_notes:
+        norm = _normalize_note_record(item)
+        if norm is not None:
+            cleaned.append(norm)
+    return _sort_contact_notes(cleaned)
+
+
+def _default_note_title(question: str, answer: str) -> str:
+    src = (question or '').strip() or (answer or '').strip()
+    compact = re.sub(r'\s+', ' ', src).strip()
+    if not compact:
+        return 'AI 解盘收藏'
+    return compact[:24]
+
+
+def _parse_bool_flag(raw, field_name: str, default: bool = True) -> bool:
+    if raw is None:
+        return default
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, str):
+        low = raw.strip().lower()
+        if low in ('true', '1', 'yes', 'on'):
+            return True
+        if low in ('false', '0', 'no', 'off'):
+            return False
+    if isinstance(raw, int) and raw in (0, 1):
+        return bool(raw)
+    raise ValueError(f'字段 {field_name} 必须为布尔值')
+
+
+def _serialize_contact(contact: dict) -> dict:
+    out = dict(contact)
+    notes = _normalize_notes_list(out.get('notes'))
+    out['notes'] = notes
+    out['notes_count'] = len(notes)
+    out['hour_known'] = bool(out['hour_known']) if ('hour_known' in out and out['hour_known'] is not None) else True
+    return out
+
+
+def _parse_key_points_field(payload: dict) -> list:
+    if 'key_points' not in payload or payload.get('key_points') is None:
+        return []
+    raw = payload.get('key_points')
+    if not isinstance(raw, list):
+        raise ValueError('字段 key_points 必须为字符串列表')
+    if len(raw) > CONTACT_NOTE_KEY_POINT_MAX_COUNT:
+        raise ValueError(f'字段 key_points 最多允许 {CONTACT_NOTE_KEY_POINT_MAX_COUNT} 条')
+    points = []
+    for item in raw:
+        if not isinstance(item, str):
+            raise ValueError('字段 key_points 中的每一项必须为字符串')
+        cleaned = item.strip()
+        if len(cleaned) > CONTACT_NOTE_KEY_POINT_MAX_LEN:
+            raise ValueError(f'每条要点长度不能超过 {CONTACT_NOTE_KEY_POINT_MAX_LEN} 字')
+        if cleaned:
+            points.append(cleaned)
+    return points
+
+
+def _clean_single_key_point(raw_line: str) -> str:
+    s = str(raw_line or '').strip()
+    if not s:
+        return ''
+    # 去掉前导 Markdown 标题、项目符号与编号
+    s = re.sub(r'^#{1,6}\s*', '', s)
+    s = re.sub(r'^(?:[-*•·●▪◦]+|\d+[.、)\]]|[（(]\d+[）)]|[一二三四五六七八九十]+[、.])\s*', '', s)
+    # 去掉成对粗体星号
+    s = re.sub(r'\*\*([^*]+)\*\*', r'\1', s)
+    s = s.strip(' \t\r\n')
+    if not s or re.fullmatch(r'[-*=—_·•]{2,}', s):
+        return ''
+    # 跳过仅有标签头而无实质内容的引导行（如「核心要点：」）
+    if s in ('要点：', '要点:', '核心要点：', '核心要点:', '干货要点：', '干货要点:', '总结：', '总结:'):
+        return ''
+    return s[:CONTACT_NOTE_KEY_POINT_MAX_LEN]
+
+
+def _parse_summarized_key_points(raw_text: str) -> list:
+    text = str(raw_text or '').strip()
+    if not text:
+        return []
+    # 去掉外层代码块围栏
+    fence_match = re.match(r'^```(?:json|text|markdown)?\s*\n(.*?)\n```$', text, flags=re.DOTALL | re.IGNORECASE)
+    if fence_match:
+        text = fence_match.group(1).strip()
+
+    candidates = []
+    # 兼容 JSON 数组或 {"key_points": [...]} 输出
+    if text.startswith('[') or text.startswith('{'):
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, list):
+                candidates = [str(x) for x in parsed if isinstance(x, (str, int, float))]
+            elif isinstance(parsed, dict):
+                for k in ('key_points', 'points', 'items', 'summary'):
+                    if isinstance(parsed.get(k), list):
+                        candidates = [str(x) for x in parsed[k] if isinstance(x, (str, int, float))]
+                        break
+        except (json.JSONDecodeError, ValueError, TypeError):
+            candidates = []
+
+    if not candidates:
+        candidates = text.splitlines()
+
+    result = []
+    seen = set()
+    for raw_line in candidates:
+        cleaned = _clean_single_key_point(raw_line)
+        if not cleaned or cleaned in seen:
+            continue
+        seen.add(cleaned)
+        result.append(cleaned)
+        if len(result) >= 6:
+            break
+    return result
+
+
+def _load_contacts_unlocked() -> list:
+    path = _contacts_path()
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            raw = json.load(f)
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
+        sys.stderr.write(f'[contacts] Failed to parse contacts.json: {exc}\n')
+        _backup_corrupt_contacts(path)
+        return []
+    except OSError as exc:
+        sys.stderr.write(f'[contacts] Failed to read contacts.json: {exc}\n')
+        return []
+
+    if isinstance(raw, dict):
+        items = raw.get('contacts')
+        if not isinstance(items, list):
+            sys.stderr.write('[contacts] Invalid contacts.json schema (expected contacts list)\n')
+            _backup_corrupt_contacts(path)
+            return []
+    elif isinstance(raw, list):
+        items = raw
+    else:
+        sys.stderr.write('[contacts] Invalid contacts.json root type\n')
+        _backup_corrupt_contacts(path)
+        return []
+
+    valid = []
+    for item in items:
+        if isinstance(item, dict) and isinstance(item.get('id'), str) and item.get('id').strip():
+            item['notes'] = _normalize_notes_list(item.get('notes'))
+            valid.append(item)
+    return valid
+
+
+def _save_contacts_unlocked(contacts: list) -> None:
+    path = _contacts_path()
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    tmp_path = None
+    try:
+        fd, tmp_path = tempfile.mkstemp(prefix='.contacts.', suffix='.tmp', dir=parent or '.')
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump({'version': 1, 'contacts': contacts}, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, path)
+    except Exception:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+        raise
+
+
+def _parse_int_field(payload: dict, key: str, min_val: int, max_val: int, default=None):
+    val = payload.get(key, default)
+    if val is None or val == '':
+        if default is not None:
+            val = default
+        else:
+            raise ValueError(f'缺少必填字段 {key}')
+    if isinstance(val, bool) or isinstance(val, (dict, list)):
+        raise ValueError(f'字段 {key} 必须为整数')
+    try:
+        iv = int(val)
+    except (TypeError, ValueError):
+        raise ValueError(f'字段 {key} 必须为整数')
+    if iv < min_val or iv > max_val:
+        raise ValueError(f'字段 {key} 超出允许范围（{min_val}–{max_val}）')
+    return iv
+
+
+def _parse_str_field(payload: dict, key: str, max_len: int, default: str = '') -> str:
+    if key not in payload or payload.get(key) is None:
+        return default
+    val = payload.get(key)
+    if not isinstance(val, str):
+        raise ValueError(f'字段 {key} 必须为字符串')
+    cleaned = val.strip()
+    if len(cleaned) > max_len:
+        raise ValueError(f'字段 {key} 长度不能超过 {max_len} 字')
+    return cleaned
+
+
+def _normalize_gender(raw) -> str:
+    if not isinstance(raw, str):
+        raise ValueError('字段 gender 必须为 male/female 或 男/女')
+    g = raw.strip().lower()
+    if g in ('male', '男', 'm'):
+        return 'male'
+    if g in ('female', '女', 'f'):
+        return 'female'
+    raise ValueError('字段 gender 仅支持 male/female 或 男/女')
+
+
+def _normalize_mode(raw) -> str:
+    if not isinstance(raw, str):
+        raise ValueError('字段 mode 必须为 solar/lunar/sizhu')
+    m = raw.strip().lower()
+    if m in ('solar', 'lunar', 'sizhu'):
+        return m
+    if m == 'reverse':
+        return 'sizhu'
+    raise ValueError('字段 mode 仅支持 solar/lunar/sizhu')
+
+
+def _contact_dedup_key(c: dict) -> tuple:
+    name_key = str(c.get('name', '')).strip().lower()
+    gender_key = str(c.get('gender', 'male'))
+    mode_key = str(c.get('mode', 'solar'))
+    year_key = int(c.get('year', 0))
+    month_key = int(c.get('month', 0))
+    day_key = int(c.get('day', 0))
+    leap_key = bool(c.get('is_leap', False)) if mode_key == 'lunar' else False
+    hour_known_key = bool(c.get('hour_known', True)) if c.get('hour_known') is not None else True
+    hour_key = int(c.get('hour', 0)) if hour_known_key else -1
+    minute_key = int(c.get('minute', 0)) if hour_known_key else -1
+    sizhu_key = re.sub(r'\s+', '', str(c.get('sizhu_text', '') or '')) if mode_key == 'sizhu' else ''
+    return (name_key, gender_key, mode_key, year_key, month_key, day_key, leap_key, hour_known_key, hour_key, minute_key, sizhu_key)
+
+
+def _sort_contacts(contacts: list) -> list:
+    return sorted(
+        contacts,
+        key=lambda c: (str(c.get('updated_at', '')), str(c.get('created_at', ''))),
+        reverse=True,
+    )
 
 
 def _normalize_chat_url(base_url: str) -> str:
@@ -857,6 +1308,8 @@ def _build_prompt_bundle(
             '2. 回答统一分两层：（1）**硬底盘结论**：只讲已核实的硬信号、信号冲突与把握度，仅缺时辰/缺盘等数据不足时不硬断，完整命盘常规灰区须结合全盘格局象法给出明确倾向并标明中/低把握度；对不确定的走势与未来流年，须明确给出「主概率走向 + 同源风险分支」；（2）**全盘象法与灵动推演**：可给全盘取象或直觉参考，但必须标明「象法直觉，不计硬分」。',
             '3. 若存在用户自定义规则，用户自定义规则具有最高优先级且全量生效。',
             '\n' + AGE_CALIBER_HARD_CONSTRAINT_BLOCK,
+            '\n' + EVIDENCE_TIER_HARD_CONSTRAINT_BLOCK,
+            '\n' + EXPERIENCE_FIRST_BLOCK,
         ]
 
         if custom_mode == 'replace':
@@ -944,6 +1397,8 @@ def _build_prompt_bundle(
         f'   - ⑤ **{ENGINE_VERSION} 打假黑名单禁止项**：严禁使用一路流星/二路分仪机械锁年、大运先向心后离心断分手、先遇离心反转成得、向心平衡用接受宫飞、大子ABC单独锁生子年，以及 **{ENGINE_VERSION} 新增黑名单**（四柱带宫天盘与 ±2 年找印禁用[男命地盘仅二级弱参考不计硬分，女命人盘仅作线索]、劫穿配偶必离婚、夫妻星入墓冲墓大运必成婚/必不利婚、单数财官个数/有无财库/三刑/年上七杀/单一十神入墓定贫富灾祸）；第二档弱参考（同干异向媒介、女命先天本夫两冲、大运先向心异性后离心同性法象大运六外、男命月令劫财+日坐比劫）仅作透明提示，绝不写入硬打分权重。',
         '4. 严守实证诚实原则：会就是会、不会就是不会；第一档真金双引擎交集明确处敢下具体断语，弱参考、两盘矛盾或未来不确定走势处必须明确给出「主概率走向 + 同源风险分支」并如实提示置信度，拒绝夸大与巴纳姆废话。',
         '\n' + AGE_CALIBER_HARD_CONSTRAINT_BLOCK,
+        '\n' + EVIDENCE_TIER_HARD_CONSTRAINT_BLOCK,
+        '\n' + EXPERIENCE_FIRST_BLOCK,
         '\n' + REALWORLD_CALIBRATION_GUARDRAILS_FULL,
     ]
 
@@ -1056,20 +1511,72 @@ def api_leap_month():
         return jsonify({'leap_month': 0, 'error': str(exc)}), 400
 
 
+def _parse_paipan_int(payload: dict, key: str, label: str, *, required: bool = True, default: int = 0) -> int:
+    """将 /api/paipan 的整数参数安全转为 int，缺失或格式非法时抛出中文 ValueError。"""
+    if key not in payload or payload.get(key) is None or payload.get(key) == '':
+        if required:
+            raise ValueError(f'请填写有效的{label}')
+        return default
+    raw = payload.get(key)
+    if isinstance(raw, bool):
+        raise ValueError(f'{label}必须为整数，请检查后重试')
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, float):
+        if raw.is_integer():
+            return int(raw)
+        raise ValueError(f'{label}必须为整数，请检查后重试')
+    try:
+        text = str(raw).strip()
+        if not text:
+            if required:
+                raise ValueError(f'请填写有效的{label}')
+            return default
+        return int(text)
+    except ValueError:
+        raise ValueError(f'{label}格式无效，请输入整数后重试')
+
+
+def _localize_paipan_error(exc: Exception) -> str:
+    """兜底中文化 /api/paipan 的日期/数值异常，确保前端绝不收到英文 wrong day/month 等原始报错。"""
+    msg = str(exc).strip()
+    low = msg.lower()
+    if any(k in low for k in ('wrong day', 'wrong month', 'wrong year', 'wrong solar', 'wrong lunar', 'only ', 'lunar day must')):
+        return '出生日期无效，请检查年、月、日及闰月设置后重试'
+    if any(k in low for k in ('wrong hour', 'wrong minute', 'wrong second')):
+        return '出生时间无效，请检查小时（0–23）与分钟（0–59）后重试'
+    if re.search(r'[\u4e00-\u9fff]', msg):
+        return msg
+    return '排盘参数或日期无效，请检查出生年月日时后重试'
+
+
 @app.route('/api/paipan', methods=['POST'])
 def api_paipan():
     try:
-        payload = request.get_json(force=True) or {}
+        payload = request.get_json(force=True, silent=False)
+        if not isinstance(payload, dict):
+            return jsonify({'error': '请求参数格式无效，请检查后重试'}), 400
+    except Exception:
+        return jsonify({'error': '请求参数 JSON 格式无效，请检查后重试'}), 400
+
+    try:
         gender = payload.get('gender', '男')
         cal_type = payload.get('cal_type', 'solar')
-        year = int(payload['year'])
-        month = int(payload['month'])
-        day = int(payload['day'])
-        hour = int(payload.get('hour', 12))
-        minute = int(payload.get('minute', 0))
+        if cal_type not in ('solar', 'lunar'):
+            return jsonify({'error': '历法类型无效，仅支持公历或农历'}), 400
+        year = _parse_paipan_int(payload, 'year', '出生年份', required=True)
+        month = _parse_paipan_int(payload, 'month', '出生月份', required=True)
+        day = _parse_paipan_int(payload, 'day', '出生日期', required=True)
+        hour_known = _parse_bool_flag(payload.get('hour_known', True), 'hour_known', default=True)
+        if hour_known:
+            hour = _parse_paipan_int(payload, 'hour', '出生小时', required=False, default=12)
+            minute = _parse_paipan_int(payload, 'minute', '出生分钟', required=False, default=0)
+        else:
+            hour = 12
+            minute = 0
         is_leap = bool(payload.get('is_leap_month', False))
-        sect = int(payload.get('sect', 2))
-        yun_sect = int(payload.get('yun_sect', 1))
+        sect = _parse_paipan_int(payload, 'sect', '晚子时流派', required=False, default=2)
+        yun_sect = _parse_paipan_int(payload, 'yun_sect', '起运流派', required=False, default=1)
         name = str(payload.get('name', '')).strip()
 
         if cal_type == 'lunar':
@@ -1088,6 +1595,7 @@ def api_paipan():
                 yun_sect=yun_sect,
                 name=name,
                 include_liuyue=False,
+                hour_known=hour_known,
             )
         else:
             chart = pa_pan(
@@ -1102,18 +1610,40 @@ def api_paipan():
                 yun_sect=yun_sect,
                 name=name,
                 include_liuyue=False,
+                hour_known=hour_known,
             )
 
         plain_text = format_result(chart)
         ai_digest = format_bazi_ai_digest(chart)
+        risk_timeline = build_risk_timeline(chart, gender=gender, hour_known=hour_known)
+        annual_traditional_notes = build_traditional_annual_notes(chart, gender=gender, hour_known=hour_known)
+        timeline_years = [item['year'] for item in risk_timeline]
+        annual_dayun_bands = build_annual_dayun_bands(
+            chart,
+            gender=gender,
+            timeline_years=timeline_years,
+            hour_known=hour_known,
+        )
+        static_myth_busters = build_static_myth_busters(
+            chart,
+            gender=gender,
+            hour_known=hour_known,
+        )
         return jsonify({
             'data': chart,
             'text': plain_text,
             'result': plain_text,
             'ai_digest': ai_digest,
+            'hour_known': hour_known,
+            'risk_timeline': risk_timeline,
+            'annual_traditional_notes': annual_traditional_notes,
+            'annual_dayun_bands': annual_dayun_bands,
+            'static_myth_busters': static_myth_busters,
         })
+    except ValueError as exc:
+        return jsonify({'error': _localize_paipan_error(exc)}), 400
     except Exception as exc:
-        return jsonify({'error': str(exc)}), 400
+        return jsonify({'error': _localize_paipan_error(exc)}), 400
 
 
 @app.route('/api/reverse-sizhu', methods=['POST'])
@@ -1209,7 +1739,7 @@ def api_rules():
     if request.method == 'GET':
         return jsonify({
             'content': _read_rules(),
-            'path': RULES_PATH,
+            'path': _user_rules_path(),
             'version': ENGINE_VERSION,
         })
 
@@ -1222,15 +1752,405 @@ def api_rules():
         return jsonify({'error': str(exc)}), 400
 
 
+@app.route('/api/contacts', methods=['GET', 'POST'])
+def api_contacts():
+    if request.method == 'GET':
+        with _CONTACTS_LOCK:
+            contacts = [_serialize_contact(c) for c in _sort_contacts(_load_contacts_unlocked())]
+        return jsonify({'contacts': contacts, 'count': len(contacts)})
+
+    try:
+        payload = request.get_json(force=True, silent=False)
+        if not isinstance(payload, dict):
+            return jsonify({'ok': False, 'error': '请求体须为 JSON 对象'}), 400
+    except Exception:
+        return jsonify({'ok': False, 'error': '请求体 JSON 格式无效'}), 400
+
+    try:
+        name = _parse_str_field(payload, 'name', CONTACT_NAME_MAX_LEN, default='') or '无名氏'
+        gender = _normalize_gender(payload.get('gender', 'male'))
+        mode = _normalize_mode(payload.get('mode', 'solar'))
+        year = _parse_int_field(payload, 'year', 1900, 2100)
+        month = _parse_int_field(payload, 'month', 1, 12)
+        day = _parse_int_field(payload, 'day', 1, 31)
+        hour = _parse_int_field(payload, 'hour', 0, 23, default=12)
+        minute = _parse_int_field(payload, 'minute', 0, 59, default=0)
+        hour_known = _parse_bool_flag(payload.get('hour_known', True), 'hour_known', default=True)
+
+        raw_leap = payload.get('is_leap', False)
+        if not isinstance(raw_leap, bool):
+            raise ValueError('字段 is_leap 必须为布尔值')
+        is_leap = raw_leap if mode == 'lunar' else False
+
+        sect = _parse_int_field(payload, 'sect', 1, 2, default=2)
+        yun_sect = _parse_int_field(payload, 'yun_sect', 1, 2, default=1)
+        sizhu_text = _parse_str_field(payload, 'sizhu_text', CONTACT_TEXT_MAX_LEN, default='')
+        bazi_summary = _parse_str_field(payload, 'bazi_summary', CONTACT_TEXT_MAX_LEN, default='')
+        group_provided = 'group' in payload and payload.get('group') is not None
+        note_provided = 'note' in payload and payload.get('note') is not None
+        group = _parse_str_field(payload, 'group', CONTACT_GROUP_MAX_LEN, default='')
+        note = _parse_str_field(payload, 'note', CONTACT_NOTE_MAX_LEN, default='')
+    except ValueError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+
+    now = _utc_now_iso()
+    candidate = {
+        'id': str(uuid.uuid4()),
+        'name': name,
+        'gender': gender,
+        'mode': mode,
+        'year': year,
+        'month': month,
+        'day': day,
+        'hour': hour,
+        'minute': minute,
+        'hour_known': hour_known,
+        'is_leap': is_leap,
+        'sect': sect,
+        'yun_sect': yun_sect,
+        'sizhu_text': sizhu_text,
+        'bazi_summary': bazi_summary,
+        'group': group,
+        'note': note,
+        'notes': [],
+        'created_at': now,
+        'updated_at': now,
+    }
+    target_key = _contact_dedup_key(candidate)
+
+    with _CONTACTS_LOCK:
+        contacts = _load_contacts_unlocked()
+        deduplicated = False
+        saved_contact = candidate
+        for existing in contacts:
+            if _contact_dedup_key(existing) == target_key:
+                deduplicated = True
+                existing['name'] = name
+                existing['hour_known'] = hour_known
+                existing['sect'] = sect
+                existing['yun_sect'] = yun_sect
+                if sizhu_text:
+                    existing['sizhu_text'] = sizhu_text
+                if bazi_summary:
+                    existing['bazi_summary'] = bazi_summary
+                if group_provided:
+                    existing['group'] = group
+                if note_provided:
+                    existing['note'] = note
+                # 去重更新必须完整保留既有 notes 数组，绝不覆盖清空
+                existing['notes'] = _normalize_notes_list(existing.get('notes'))
+                existing['updated_at'] = now
+                saved_contact = existing
+                break
+        if not deduplicated:
+            contacts.append(candidate)
+        contacts = _sort_contacts(contacts)
+        _save_contacts_unlocked(contacts)
+        total = len(contacts)
+        serialized = _serialize_contact(saved_contact)
+
+    return jsonify({
+        'ok': True,
+        'contact': serialized,
+        'deduplicated': deduplicated,
+        'count': total,
+    })
+
+
+@app.route('/api/contacts/<contact_id>', methods=['GET', 'PATCH', 'PUT', 'DELETE'])
+def api_contact_detail(contact_id):
+    cid = str(contact_id or '').strip()
+    if not cid:
+        return jsonify({'ok': False, 'error': '缺少联系人 ID'}), 400
+
+    if request.method == 'GET':
+        with _CONTACTS_LOCK:
+            contacts = _load_contacts_unlocked()
+            target = next((item for item in contacts if item.get('id') == cid), None)
+            if target is None:
+                return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+            serialized = _serialize_contact(target)
+        return jsonify({'ok': True, 'contact': serialized})
+
+    if request.method == 'DELETE':
+        with _CONTACTS_LOCK:
+            contacts = _load_contacts_unlocked()
+            new_contacts = [c for c in contacts if c.get('id') != cid]
+            if len(new_contacts) == len(contacts):
+                return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+            new_contacts = _sort_contacts(new_contacts)
+            _save_contacts_unlocked(new_contacts)
+            total = len(new_contacts)
+        return jsonify({'ok': True, 'count': total})
+
+    # PATCH / PUT: 编辑 name / group / note / hour_known / hour / minute
+    try:
+        payload = request.get_json(force=True, silent=False)
+        if not isinstance(payload, dict):
+            return jsonify({'ok': False, 'error': '请求体须为 JSON 对象'}), 400
+    except Exception:
+        return jsonify({'ok': False, 'error': '请求体 JSON 格式无效'}), 400
+
+    updates = {}
+    try:
+        if 'name' in payload:
+            new_name = _parse_str_field(payload, 'name', CONTACT_NAME_MAX_LEN, default='')
+            if not new_name:
+                raise ValueError('称呼不能为空')
+            updates['name'] = new_name
+        if 'group' in payload:
+            updates['group'] = _parse_str_field(payload, 'group', CONTACT_GROUP_MAX_LEN, default='')
+        if 'note' in payload:
+            updates['note'] = _parse_str_field(payload, 'note', CONTACT_NOTE_MAX_LEN, default='')
+        if 'hour_known' in payload:
+            updates['hour_known'] = _parse_bool_flag(payload.get('hour_known'), 'hour_known', default=True)
+        if 'hour' in payload and payload.get('hour') is not None:
+            updates['hour'] = _parse_int_field(payload, 'hour', 0, 23)
+        if 'minute' in payload and payload.get('minute') is not None:
+            updates['minute'] = _parse_int_field(payload, 'minute', 0, 59)
+    except ValueError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+
+    with _CONTACTS_LOCK:
+        contacts = _load_contacts_unlocked()
+        target = None
+        for item in contacts:
+            if item.get('id') == cid:
+                target = item
+                break
+        if target is None:
+            return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+        for k, v in updates.items():
+            target[k] = v
+        target['notes'] = _normalize_notes_list(target.get('notes'))
+        target['updated_at'] = _utc_now_iso()
+        contacts = _sort_contacts(contacts)
+        _save_contacts_unlocked(contacts)
+        total = len(contacts)
+        serialized = _serialize_contact(target)
+
+    return jsonify({'ok': True, 'contact': serialized, 'count': total})
+
+
+@app.route('/api/contacts/<contact_id>/notes', methods=['GET', 'POST'])
+def api_contact_notes(contact_id):
+    cid = str(contact_id or '').strip()
+    if not cid:
+        return jsonify({'ok': False, 'error': '缺少联系人 ID'}), 400
+
+    if request.method == 'GET':
+        with _CONTACTS_LOCK:
+            contacts = _load_contacts_unlocked()
+            target = next((c for c in contacts if c.get('id') == cid), None)
+            if target is None:
+                return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+            notes = _normalize_notes_list(target.get('notes'))
+        return jsonify({'notes': notes, 'count': len(notes)})
+
+    try:
+        payload = request.get_json(force=True, silent=False)
+        if not isinstance(payload, dict):
+            return jsonify({'ok': False, 'error': '请求体须为 JSON 对象'}), 400
+    except Exception:
+        return jsonify({'ok': False, 'error': '请求体 JSON 格式无效'}), 400
+
+    try:
+        answer = _parse_str_field(payload, 'answer', CONTACT_NOTE_ANSWER_MAX_LEN, default='')
+        if not answer:
+            raise ValueError('AI 回答内容不能为空')
+        question = _parse_str_field(payload, 'question', CONTACT_NOTE_QUESTION_MAX_LEN, default='')
+        raw_title = _parse_str_field(payload, 'title', CONTACT_NOTE_TITLE_MAX_LEN, default='')
+        title = raw_title or _default_note_title(question, answer)
+        key_points = _parse_key_points_field(payload)
+        model = _parse_str_field(payload, 'model', CONTACT_NOTE_MODEL_MAX_LEN, default='')
+    except ValueError as exc:
+        return jsonify({'ok': False, 'error': str(exc)}), 400
+
+    now = _utc_now_iso()
+    new_note = {
+        'id': uuid.uuid4().hex,
+        'title': title,
+        'question': question,
+        'answer': answer,
+        'key_points': key_points,
+        'model': model,
+        'created_at': now,
+        'updated_at': now,
+    }
+
+    with _CONTACTS_LOCK:
+        contacts = _load_contacts_unlocked()
+        target = next((c for c in contacts if c.get('id') == cid), None)
+        if target is None:
+            return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+        notes = _normalize_notes_list(target.get('notes'))
+        notes.append(new_note)
+        notes = _sort_contact_notes(notes)
+        target['notes'] = notes
+        target['updated_at'] = now
+        contacts = _sort_contacts(contacts)
+        _save_contacts_unlocked(contacts)
+        total_notes = len(notes)
+
+    return jsonify({'ok': True, 'note': new_note, 'count': total_notes})
+
+
+@app.route('/api/contacts/<contact_id>/notes/<note_id>', methods=['DELETE'])
+def api_contact_note_detail(contact_id, note_id):
+    cid = str(contact_id or '').strip()
+    nid = str(note_id or '').strip()
+    if not cid or not nid:
+        return jsonify({'ok': False, 'error': '缺少联系人 ID 或收藏 ID'}), 400
+
+    with _CONTACTS_LOCK:
+        contacts = _load_contacts_unlocked()
+        target = next((c for c in contacts if c.get('id') == cid), None)
+        if target is None:
+            return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+        notes = _normalize_notes_list(target.get('notes'))
+        new_notes = [n for n in notes if n.get('id') != nid]
+        if len(new_notes) == len(notes):
+            return jsonify({'ok': False, 'error': '未找到该收藏记录'}), 404
+        target['notes'] = _sort_contact_notes(new_notes)
+        _save_contacts_unlocked(contacts)
+        total_notes = len(new_notes)
+
+    return jsonify({'ok': True, 'count': total_notes})
+
+
+@app.route('/api/contacts/<contact_id>/notes/<note_id>/summarize', methods=['POST'])
+def api_contact_note_summarize(contact_id, note_id):
+    cid = str(contact_id or '').strip()
+    nid = str(note_id or '').strip()
+    if not cid or not nid:
+        return jsonify({'ok': False, 'error': '缺少联系人 ID 或收藏 ID'}), 400
+
+    payload = request.get_json(force=True, silent=True)
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        return jsonify({'ok': False, 'error': '请求体须为 JSON 对象'}), 400
+
+    with _CONTACTS_LOCK:
+        contacts = _load_contacts_unlocked()
+        target = next((c for c in contacts if c.get('id') == cid), None)
+        if target is None:
+            return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+        notes = _normalize_notes_list(target.get('notes'))
+        note_obj = next((n for n in notes if n.get('id') == nid), None)
+        if note_obj is None:
+            return jsonify({'ok': False, 'error': '未找到该收藏记录'}), 404
+        note_question = str(note_obj.get('question', '') or '')
+        note_answer = str(note_obj.get('answer', '') or '')
+
+    resolved = _resolve_ai_request(payload)
+    preset = resolved['preset']
+    is_token_plan = bool(preset) or (
+        resolved['base_url'].rstrip('/') == _token_plan_base_url()
+        and resolved['model'] == TOKEN_PLAN_MODEL
+    )
+    api_key = resolved['api_key']
+    if not api_key:
+        return jsonify({
+            'ok': False,
+            'error': '未检测到可用 API Key，请先在右上角「API 设置」填写，或直接展开原文查看。',
+        }), 400
+
+    chat_url = _normalize_chat_url(resolved['base_url'])
+    model = resolved['model']
+    user_content = (
+        f'【提问】\n{note_question}\n\n【AI 解盘原文】\n{note_answer}'
+        if note_question
+        else f'【AI 解盘原文】\n{note_answer}'
+    )
+
+    req_body = {
+        'model': model,
+        'messages': [
+            {'role': 'system', 'content': NOTE_SUMMARIZE_SYSTEM_PROMPT},
+            {'role': 'user', 'content': user_content},
+        ],
+        'stream': False,
+        'temperature': TOKEN_PLAN_TEMPERATURE if is_token_plan else 0.2,
+        'max_tokens': TOKEN_PLAN_MAX_TOKENS if is_token_plan else 1024,
+    }
+    if is_token_plan:
+        req_body['enable_thinking'] = False
+
+    req = urllib.request.Request(
+        chat_url,
+        data=json.dumps(req_body).encode('utf-8'),
+        headers={
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {api_key}',
+        },
+        method='POST',
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            raw_data = json.loads(resp.read().decode('utf-8', errors='replace'))
+    except urllib.error.HTTPError as e:
+        detail = _redact_secret(e.read().decode('utf-8', errors='replace'), api_key)
+        if e.code == 401:
+            return jsonify({'ok': False, 'error': 'API Key 无效或无权限（HTTP 401），请检查右上角「API 设置」。'}), 400
+        if e.code == 404:
+            return jsonify({'ok': False, 'error': f'模型「{model}」或接口地址不存在（HTTP 404），请检查「API 设置」。'}), 400
+        return jsonify({'ok': False, 'error': f'提取要点失败（HTTP {e.code}）：{detail[:200]}'}), 502
+    except Exception as exc:
+        reason = _redact_secret(str(exc), api_key)
+        return jsonify({'ok': False, 'error': f'提取要点请求超时或网络异常，请稍后重试（{reason[:160]}）'}), 502
+
+    try:
+        choices = raw_data.get('choices') or []
+        content = ''
+        if choices and isinstance(choices[0], dict):
+            msg = choices[0].get('message') or {}
+            content = str(msg.get('content', '') or '')
+    except Exception:
+        content = ''
+
+    key_points = _parse_summarized_key_points(content)
+    if not key_points:
+        return jsonify({'ok': False, 'error': '模型未返回可识别的要点内容，请稍后重试或直接展开原文查看。'}), 502
+
+    now = _utc_now_iso()
+    with _CONTACTS_LOCK:
+        contacts = _load_contacts_unlocked()
+        target = next((c for c in contacts if c.get('id') == cid), None)
+        if target is None:
+            return jsonify({'ok': False, 'error': '未找到该联系人记录'}), 404
+        notes = _normalize_notes_list(target.get('notes'))
+        saved_note = None
+        for n in notes:
+            if n.get('id') == nid:
+                n['key_points'] = key_points
+                n['updated_at'] = now
+                saved_note = n
+                break
+        if saved_note is None:
+            return jsonify({'ok': False, 'error': '未找到该收藏记录'}), 404
+        target['notes'] = _sort_contact_notes(notes)
+        _save_contacts_unlocked(contacts)
+
+    return jsonify({'ok': True, 'note': saved_note, 'key_points': key_points})
+
+
+@app.route('/api/config', methods=['GET'])
 @app.route('/api/ai-config-status', methods=['GET'])
 def api_ai_config_status():
-    has_env_key = bool(
-        os.environ.get('DASHSCOPE_API_KEY')
-        or os.environ.get('QWEN_API_KEY')
-        or os.environ.get('OPENAI_API_KEY')
+    has_env_key = bool(_BUNDLED_TOKEN_PLAN_KEY) or (
+        False
+        if DESKTOP_MODE
+        else bool(
+            os.environ.get('DASHSCOPE_API_KEY')
+            or os.environ.get('QWEN_API_KEY')
+            or os.environ.get('OPENAI_API_KEY')
+        )
     )
     return jsonify({
         'has_env_key': has_env_key,
+        'desktop_mode': DESKTOP_MODE,
         'default_base_url': DEFAULT_BASE_URL,
         'default_model': DEFAULT_MODEL,
         'presets': _ai_presets(),
@@ -1242,6 +2162,10 @@ def api_ai_test():
     payload = request.get_json(force=True) or {}
     resolved = _resolve_ai_request(payload)
     preset = resolved['preset']
+    is_token_plan = bool(preset) or (
+        resolved['base_url'].rstrip('/') == _token_plan_base_url()
+        and resolved['model'] == TOKEN_PLAN_MODEL
+    )
     api_key = resolved['api_key']
     if not api_key:
         if preset:
@@ -1254,10 +2178,10 @@ def api_ai_test():
     test_body = {
         'model': model,
         'messages': [{'role': 'user', 'content': '请仅回复：连接成功'}],
-        'max_tokens': TOKEN_PLAN_MAX_TOKENS if preset else 16,
+        'max_tokens': TOKEN_PLAN_MAX_TOKENS if is_token_plan else 16,
         'stream': False,
     }
-    if preset:
+    if is_token_plan:
         test_body['enable_thinking'] = False
         test_body['temperature'] = TOKEN_PLAN_TEMPERATURE
 
@@ -1282,10 +2206,10 @@ def api_ai_test():
             )
             return jsonify({'ok': True, 'model': model, 'reply': reply.strip()})
     except urllib.error.HTTPError as e:
-        detail = e.read().decode('utf-8', errors='replace')
+        detail = _redact_secret(e.read().decode('utf-8', errors='replace'), api_key)
         return jsonify({'ok': False, 'error': f'HTTP {e.code}: {detail[:300]}'}), 400
     except Exception as exc:
-        return jsonify({'ok': False, 'error': f'网络或接口错误：{exc}'}), 400
+        return jsonify({'ok': False, 'error': f'网络或接口错误：{_redact_secret(str(exc), api_key)}'}), 400
 
 
 @app.route('/api/ai-prompt-preview', methods=['POST'])
@@ -1339,7 +2263,10 @@ def api_ai_read():
     payload = request.get_json(force=True) or {}
     resolved = _resolve_ai_request(payload)
     preset = resolved['preset']
-    is_token_plan = bool(preset)
+    is_token_plan = bool(preset) or (
+        resolved['base_url'].rstrip('/') == _token_plan_base_url()
+        and resolved['model'] == TOKEN_PLAN_MODEL
+    )
     api_key = resolved['api_key']
     if not api_key:
         if is_token_plan:
@@ -1465,7 +2392,7 @@ def api_ai_read():
                 yield f"data: {json.dumps({'done': True})}\n\n"
                 return
             except urllib.error.HTTPError as e:
-                detail = e.read().decode('utf-8', errors='replace')
+                detail = _redact_secret(e.read().decode('utf-8', errors='replace'), api_key)
                 inspection_failed = (
                     'data_inspection_failed' in detail
                     or 'DataInspectionFailed' in detail
@@ -1486,7 +2413,7 @@ def api_ai_read():
                 yield f"data: {json.dumps({'error': msg}, ensure_ascii=False)}\n\n"
                 return
             except Exception as exc:
-                yield f"data: {json.dumps({'error': f'请求模型失败：{exc}'}, ensure_ascii=False)}\n\n"
+                yield f"data: {json.dumps({'error': f'请求模型失败：{_redact_secret(str(exc), api_key)}'}, ensure_ascii=False)}\n\n"
                 return
 
     return Response(
@@ -1500,11 +2427,12 @@ def api_ai_read():
 
 
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 5050))
+    host = (os.environ.get('JINGZHUO_HOST') or '127.0.0.1').strip() or '127.0.0.1'
+    port = int(os.environ.get('JINGZHUO_PORT') or os.environ.get('PORT') or 5050)
     print()
     print('=' * 60)
     print('  精琢 V1.0 · 八字与紫微天地人三盘 + Qwen AI 合参解盘')
-    print(f'  请用浏览器打开: http://127.0.0.1:{port}')
+    print(f'  请用浏览器打开: http://{host}:{port}')
     print('=' * 60)
     print()
-    app.run(debug=False, host='127.0.0.1', port=port)
+    app.run(debug=False, host=host, port=port, threaded=True, use_reloader=False)

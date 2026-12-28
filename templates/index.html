@@ -6,8 +6,9 @@
   <title>精琢 V1.0 · 八字与紫微天地人三盘 — 莫奈印象派命理画卷</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=15">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=22">
 </head>
 <body>
   <!-- 莫奈《睡莲》印象派动态水光画布背景 -->
@@ -40,6 +41,10 @@
       </div>
 
       <div class="masthead-actions">
+        <button type="button" class="ghost-pill pill-contacts" id="btnOpenContacts" title="查看与管理已保存的命例通讯录">
+          <span>通讯录</span>
+          <span class="contacts-badge" id="contactsCountBadge" hidden>0</span>
+        </button>
         <button type="button" class="ghost-pill pill-ai-jump" id="btnJumpAi" title="直达 Qwen AI 八字紫微合参解盘">
           <span>AI 合参解盘</span>
         </button>
@@ -155,31 +160,43 @@
       <div class="input-bottom-row" id="dateInputRow">
         <div class="datetime-fields">
           <div class="num-field year-field">
-            <input type="number" id="inputYear" min="1900" max="2099" value="1996" inputmode="numeric">
+            <input type="text" id="inputYear" class="dt-input" data-dt="year" maxlength="4" placeholder="如 1996" inputmode="numeric" autocomplete="off" role="combobox" aria-haspopup="listbox" aria-expanded="false">
             <span>年</span>
           </div>
           <div class="num-field">
-            <input type="number" id="inputMonth" min="1" max="12" value="5" inputmode="numeric">
+            <input type="text" id="inputMonth" class="dt-input" data-dt="month" maxlength="2" placeholder="1–12" inputmode="numeric" autocomplete="off" role="combobox" aria-haspopup="listbox" aria-expanded="false">
             <span>月</span>
           </div>
           <div class="num-field">
-            <input type="number" id="inputDay" min="1" max="31" value="18" inputmode="numeric">
+            <input type="text" id="inputDay" class="dt-input" data-dt="day" maxlength="2" placeholder="1–31" inputmode="numeric" autocomplete="off" role="combobox" aria-haspopup="listbox" aria-expanded="false">
             <span>日</span>
           </div>
           <div class="num-field">
-            <input type="number" id="inputHour" min="0" max="23" value="10" inputmode="numeric">
+            <input type="text" id="inputHour" class="dt-input" data-dt="hour" maxlength="2" placeholder="0–23" inputmode="numeric" autocomplete="off" role="combobox" aria-haspopup="listbox" aria-expanded="false">
             <span>时</span>
           </div>
           <div class="num-field">
-            <input type="number" id="inputMinute" min="0" max="59" value="30" inputmode="numeric">
+            <input type="text" id="inputMinute" class="dt-input" data-dt="minute" maxlength="2" placeholder="0–59" inputmode="numeric" autocomplete="off" role="combobox" aria-haspopup="listbox" aria-expanded="false">
             <span>分</span>
           </div>
+          <label class="hour-unknown-toggle" for="hourUnknown" title="不知道出生时辰时勾选：只给不靠时辰的内容">
+            <input type="checkbox" id="hourUnknown">
+            <span>时辰不确定</span>
+          </label>
         </div>
 
-        <button type="button" class="primary-cta" id="btnSubmit">
-          <span class="cta-shimmer" aria-hidden="true"></span>
-          <span class="cta-text">拂 水 起 盘</span>
-        </button>
+        <div class="submit-action-group">
+          <label class="save-contact-toggle" for="saveToContacts" title="勾选后排盘自动保存，不勾选不保存">
+            <input type="checkbox" id="saveToContacts">
+            <span class="save-contact-box" aria-hidden="true"></span>
+            <span class="save-contact-label">保存到通讯录</span>
+          </label>
+
+          <button type="button" class="primary-cta" id="btnSubmit">
+            <span class="cta-shimmer" aria-hidden="true"></span>
+            <span class="cta-text">拂 水 起 盘</span>
+          </button>
+        </div>
       </div>
 
       <!-- 四柱反推公历面板（与公历/农历切换联动，沿用上方性别与子时流派） -->
@@ -201,8 +218,16 @@
           </button>
         </div>
 
+        <div class="rev-picker" id="revPicker" aria-label="四柱点选">
+          <div class="rev-picker-grid" id="revPickerGrid"></div>
+          <div class="rev-picker-bar">
+            <div class="rev-picker-line" id="revPickerLine" aria-live="polite"></div>
+            <button type="button" class="rev-picker-clear" id="revPickerClear">清空</button>
+          </div>
+        </div>
+
         <div class="reverse-pillars-row">
-          <div class="rev-pillar-fields">
+          <div class="rev-pillar-fields" hidden>
             <label class="rev-pillar-box">
               <span class="rev-pillar-tag">年柱</span>
               <input type="text" id="revYearGz" class="rev-pillar-input" maxlength="2" placeholder="丙寅" autocomplete="off">
@@ -220,7 +245,14 @@
               <input type="text" id="revHourGz" class="rev-pillar-input" maxlength="2" placeholder="庚戌" autocomplete="off">
             </label>
           </div>
-          <p class="rev-meta-note">沿用上方「造化性别」与「流派细则（子时口径）」，检索公历 1900–2040 年并 100% 回算校验</p>
+          <div class="rev-meta-bar">
+            <p class="rev-meta-note">沿用上方「造化性别」与「流派细则（子时口径）」，检索公历 1900–2040 年并 100% 回算校验</p>
+            <label class="save-contact-toggle save-contact-toggle-sm" for="saveToContactsReverse" title="勾选后选中候选排盘时自动保存，不勾选不保存">
+              <input type="checkbox" id="saveToContactsReverse">
+              <span class="save-contact-box" aria-hidden="true"></span>
+              <span class="save-contact-label">保存到通讯录</span>
+            </label>
+          </div>
         </div>
 
         <div class="reverse-results-panel" id="reverseResultsPanel" hidden>
@@ -242,6 +274,23 @@
       </div>
 
       <div id="errorBanner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <!-- 空状态：尚未起盘时显示 -->
+    <section id="emptyState" class="atelier-card empty-state" aria-live="polite">
+      <div class="empty-lily" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="32" cy="46" rx="24" ry="8" fill="#7aa695" fill-opacity="0.32"/>
+          <path d="M32 45 C24 41, 14 34, 14 25 C21 27, 27 33, 32 45Z" fill="#e9b8c2" fill-opacity="0.72"/>
+          <path d="M32 45 C40 41, 50 34, 50 25 C43 27, 37 33, 32 45Z" fill="#e9b8c2" fill-opacity="0.72"/>
+          <path d="M32 45 C24 37, 21 24, 24 15 C29 21, 31 32, 32 45Z" fill="#f5d5dc" fill-opacity="0.88"/>
+          <path d="M32 45 C40 37, 43 24, 40 15 C35 21, 33 32, 32 45Z" fill="#f5d5dc" fill-opacity="0.88"/>
+          <path d="M32 44 C28 33, 28 21, 32 11 C36 21, 36 33, 32 44Z" fill="#fffaf3" fill-opacity="0.95"/>
+          <circle cx="32" cy="36" r="3.4" fill="#e5be6d"/>
+        </svg>
+      </div>
+      <h2 class="empty-title">莲池静候，请填出生时间</h2>
+      <p class="empty-desc">在上方填写出生的年、月、日、时（分钟不确定可留空），再点「拂水起盘」。也可以点「此刻起盘」，或从通讯录载入。</p>
     </section>
 
     <!-- ===================================================================
@@ -273,6 +322,7 @@
                 <span class="cal-val" id="metaJieQi">—</span>
               </div>
             </div>
+            <div class="birth-notices" id="birthNotices" hidden></div>
           </div>
 
           <div class="day-master-medallion" id="dayMasterMedallion">
@@ -287,6 +337,30 @@
         </div>
 
         <div class="extra-palaces-bar" id="extraPalacesBar"></div>
+      </section>
+
+      <!-- 1b. 岁运时间轴 × 结论卡（risk_timeline 缺失或为空时整块隐藏） -->
+      <section class="atelier-card timeline-card" id="timelineCard" aria-label="岁运时间轴" hidden>
+        <div class="tl-head">
+          <h2 class="tl-title">岁运时间轴</h2>
+          <div class="tl-pager">
+            <button type="button" class="tl-arrow" id="tlPrev" aria-label="前十年">‹</button>
+            <span class="tl-range" id="tlRange"></span>
+            <button type="button" class="tl-arrow" id="tlNext" aria-label="后十年">›</button>
+          </div>
+        </div>
+        <p class="tl-partial">这里只挑了几个有数据可查的方面，提示多或少都不代表这一年好不好</p>
+        <div class="tl-water" id="tlWater"></div>
+        <div class="tl-card" id="tlCard" aria-live="polite"></div>
+        <p class="tl-legend"><span class="tl-legend-solid">实线标签</span> 数据参考　<span class="tl-legend-dash">虚线标签</span> 补充参考（证据偏弱）</p>
+        <p class="tl-foot">没亮提示的年份不代表就没事，老数据没记也不等于现实没发生；部分老数据没写清怎么排除年龄影响。</p>
+      </section>
+
+      <!-- 1c. 辟谣安抚卡（static_myth_busters 为空或缺失时整块隐藏） -->
+      <section class="atelier-card myth-card" id="mythCard" aria-label="几句常听的老话，我们拿数据查过" hidden>
+        <h2 class="myth-title">几句常听的老话，我们拿数据查过</h2>
+        <p class="myth-lead">下面这几句流传很广的老话，我们拿自己的两千多份样本查过，直接把查出来的结果摆在这儿。</p>
+        <div class="myth-list" id="mythList"></div>
       </section>
 
       <!-- 2. 核心双栏：四柱命盘 + 五行能量谱与干支关系 -->
@@ -384,6 +458,11 @@
     <!-- ===================================================================
          视图二：紫微斗数 · 天地人三盘画卷（SylarLong / iztro）
          =================================================================== -->
+    <section id="ziweiUnknownCard" class="atelier-card empty-state" aria-live="polite" hidden>
+      <h2 class="empty-title">紫微暂不排盘</h2>
+      <p class="empty-desc">紫微斗数要靠出生时辰定盘，时辰不确定时不排。</p>
+    </section>
+
     <main id="ziweiCanvas" class="chart-canvas ziwei-canvas" hidden>
       <!-- 紫微天地人三盘控制台 -->
       <section class="atelier-card zw-toolbar-card" aria-label="紫微天地人三盘切换与运限控制">
@@ -583,11 +662,11 @@
         </div>
 
         <div class="ai-quick-prompts">
-          <button type="button" class="ai-prompt-chip" data-prompt="请结合八字四柱与紫微天地人三盘做一次全面合参：先用一句话定调核心格局，再从性格心性、生年四化与向心/离心自化结构、事业财运方向、情感人际四个维度逐层推演，并给出务实建议。">八字紫微综合合参</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="请结合八字四柱与紫微天地人三盘做一次全面合参：先用一句话定调核心格局，再从性格心性、生年四化与向心/离心自化结构、事业财运方向、情感人际四个维度逐层推演，有依据的地方才给建议，没依据就直说看不出来。">八字紫微综合合参</button>
           <button type="button" class="ai-prompt-chip" data-prompt="请重点结合八字十神大运与紫微三盘的财帛、官禄、田宅（含自化与宫干飞宫），分析我的事业天赋、行业适配与财运节奏。">事业财运格局</button>
           <button type="button" class="ai-prompt-chip" data-prompt="请结合八字配偶宫与紫微天地人三盘的夫妻、福德、子女（含生年四化、向心/离心自化与飞宫），解析我的感情模式与亲密关系注意点。">感情与人际对待</button>
           <button type="button" class="ai-prompt-chip" data-prompt="请结合紫微天盘、地盘、人盘，专门深度拆解当前星盘中的所有向心自化、离心自化以及命宫/来因宫的飞宫流向，列出每一处关键象义。">全盘自化与飞宫详析</button>
-          <button type="button" class="ai-prompt-chip" data-prompt="请结合当前所处大运、今年流年八字以及紫微大限流年宫位，分析我近一两年的关键机会、需要注意的坑点与行动建议。">今岁运势与建议</button>
+          <button type="button" class="ai-prompt-chip" data-prompt="请结合当前所处大运、今年流年八字以及紫微大限流年宫位，分析我近一两年好的一面和要当心的一面各有哪些，有依据才说，看不出来就直说。">今岁运势与建议</button>
         </div>
       </div>
 
@@ -689,11 +768,44 @@
     </footer>
   </div>
 
+  <!-- 命例通讯录抽屉 -->
+  <div id="contactsModal" class="contacts-backdrop" role="dialog" aria-modal="true" aria-labelledby="contactsDrawerTitle" hidden>
+    <div class="contacts-drawer" id="contactsDrawer">
+      <div class="contacts-drawer-head">
+        <div class="contacts-title-group">
+          <div class="contacts-title-row">
+            <h2 class="contacts-drawer-title" id="contactsDrawerTitle">命例通讯录</h2>
+            <span class="contacts-total-pill" id="contactsTotalPill">共 0 位</span>
+          </div>
+          <p class="contacts-drawer-sub">本地离线安全存储，支持收藏 AI 解盘要点，重启自动保留</p>
+        </div>
+        <button type="button" class="contacts-close-btn" id="btnCloseContacts" aria-label="关闭通讯录">×</button>
+      </div>
+
+      <div class="contacts-search-bar">
+        <div class="contacts-search-wrap">
+          <input
+            type="search"
+            id="contactsSearchInput"
+            class="soft-input contacts-search-input"
+            placeholder="搜索称呼、分组、备注、四柱或日期…"
+            autocomplete="off"
+          >
+          <button type="button" class="contacts-search-clear" id="btnClearContactsSearch" aria-label="清空搜索" hidden>×</button>
+        </div>
+      </div>
+
+      <div class="contacts-list-wrap" id="contactsListWrap">
+        <div class="contacts-list" id="contactsList"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- 官方 SylarLong/iztro v2.6.5 本地离线核心包 -->
   <script src="{{ url_for('static', filename='vendor/iztro.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='app.js') }}?v=26"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=40"></script>
 </body>
 </html>

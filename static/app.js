@@ -36,6 +36,9 @@
     zwBirthSolarYear: 1996,
     // 四柱反推状态
     revLastResult: null,
+    // 最近一次排盘快照（用于 AI 回答收藏时准确关联命主资料）
+    lastPayload: null,
+    lastReversePillars: null,
   };
 
   // =========================================================================
@@ -248,6 +251,7 @@
     day: document.getElementById('inputDay'),
     hour: document.getElementById('inputHour'),
     minute: document.getElementById('inputMinute'),
+    hourUnknown: document.getElementById('hourUnknown'),
     leapWrap: document.getElementById('leapMonthWrap'),
     leapCheckbox: document.getElementById('isLeapMonth'),
     leapChipText: document.getElementById('leapChipText'),
@@ -259,6 +263,7 @@
     btnCopyText: document.getElementById('btnCopyText'),
     btnPrint: document.getElementById('btnPrint'),
     errorBanner: document.getElementById('errorBanner'),
+    emptyState: document.getElementById('emptyState'),
     chartCanvas: document.getElementById('chartCanvas'),
     ziweiCanvas: document.getElementById('ziweiCanvas'),
     toast: document.getElementById('toast'),
@@ -290,6 +295,18 @@
     revNoticeText: document.getElementById('revNoticeText'),
     btnBackToReverse: document.getElementById('btnBackToReverse'),
     btnDismissRevNotice: document.getElementById('btnDismissRevNotice'),
+    // 命例通讯录控件
+    saveToContacts: document.getElementById('saveToContacts'),
+    saveToContactsReverse: document.getElementById('saveToContactsReverse'),
+    btnOpenContacts: document.getElementById('btnOpenContacts'),
+    contactsCountBadge: document.getElementById('contactsCountBadge'),
+    contactsModal: document.getElementById('contactsModal'),
+    contactsDrawer: document.getElementById('contactsDrawer'),
+    btnCloseContacts: document.getElementById('btnCloseContacts'),
+    contactsTotalPill: document.getElementById('contactsTotalPill'),
+    contactsSearchInput: document.getElementById('contactsSearchInput'),
+    btnClearContactsSearch: document.getElementById('btnClearContactsSearch'),
+    contactsList: document.getElementById('contactsList'),
   };
 
   let toastTimer = null;
@@ -308,6 +325,7 @@
       el.errorBanner.textContent = msg;
       el.errorBanner.hidden = false;
     }
+    updateCanvasVisibility();
   }
 
   function getSelectedRadio(name) {
@@ -346,16 +364,624 @@
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
 
-    el.chartCanvas.hidden = state.mode !== 'bazi' || !state.chart;
-    el.ziweiCanvas.hidden = state.mode !== 'ziwei' || !state.zwAstrolabe;
+    if (state.mode === 'ziwei' && state.chart && !state.zwAstrolabe && !isHourUnknown()) {
+      computeAndRenderZiwei(false);
+    }
+    updateCanvasVisibility();
+    if (state.mode === 'ziwei' && state.zwAstrolabe) {
+      requestAnimationFrame(() => drawZiweiLines());
+    }
+  }
 
-    if (state.mode === 'ziwei') {
-      if (!state.zwAstrolabe) {
-        computeAndRenderZiwei(false);
-      } else {
-        requestAnimationFrame(() => drawZiweiLines());
+  // 统一控制两套盘与空状态的显隐：未起盘或出错时旧盘一律隐藏
+  // 当前这张盘是否「时辰不确定」
+  function isHourUnknown() {
+    return Boolean(state.lastPayload && state.lastPayload.hour_known === false);
+  }
+
+  function setHourUnknown(flag) {
+    if (!el.hourUnknown) return;
+    el.hourUnknown.checked = Boolean(flag);
+    [el.hour, el.minute].forEach((inp) => {
+      inp.disabled = Boolean(flag);
+      if (inp.parentElement) inp.parentElement.classList.toggle('is-disabled', Boolean(flag));
+    });
+  }
+
+  // 时辰不确定时：AI 范围固定为仅解八字
+  function syncAiScopeLock() {
+    const lock = isHourUnknown();
+    const bazi = document.getElementById('aiScopeBazi');
+    if (lock && bazi) bazi.checked = true;
+    ['aiScopeBoth', 'aiScopeZiwei'].forEach((id) => {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      inp.disabled = lock;
+      const lab = document.querySelector(`label[for="${id}"]`);
+      if (lab) lab.classList.toggle('is-locked', lock);
+    });
+    if (!lock) {
+      const both = document.getElementById('aiScopeBoth');
+      const bz = document.getElementById('aiScopeBazi');
+      if (bz && bz.checked && both && state.aiScopeWasLocked) both.checked = true;
+    }
+    state.aiScopeWasLocked = lock;
+  }
+
+  function updateCanvasVisibility() {
+    const hasChart = Boolean(state.chart);
+    const unk = hasChart && isHourUnknown();
+    el.chartCanvas.hidden = !(state.mode === 'bazi' && hasChart);
+    el.ziweiCanvas.hidden = !(state.mode === 'ziwei' && hasChart && state.zwAstrolabe && !unk);
+    const zuc = document.getElementById('ziweiUnknownCard');
+    if (zuc) zuc.hidden = !(state.mode === 'ziwei' && unk);
+    if (el.emptyState) {
+      const errShown = el.errorBanner && !el.errorBanner.hidden;
+      el.emptyState.hidden = hasChart || errShown;
+    }
+  }
+
+  // =========================================================================
+  // 岁运时间轴 × 结论卡（数据来自 /api/paipan 的 risk_timeline，缺失则不显示）
+  // =========================================================================
+  const TL_RULES = {
+    S1: { domain: 'body', plain: '以前老数据里，碰上这种年份，生病或磕碰受伤的记录多一点。' },
+    S2: { domain: 'money', plain: '以前老数据里，碰上这种年份，花大钱或破财的记录多一点（只针对一部分命盘格局）。' },
+    K9: { domain: 'work', plain: '以前老数据里，对男性来说，碰上这种年份，换岗丢工作、降职或破财的记录多一点。' },
+  };
+  const TL_DOMAIN = {
+    body: ['身体', '身体与意外'],
+    money: ['钱财', '钱财与花销'],
+    work: ['工作/破财', '工作变动与破财'],
+    love: ['感情', '感情（老数据只数了结婚，分不出好坏）'],
+    romance: ['恋爱/同居', '恋爱与同居'],
+  };
+  const TL_DOMAIN_ORDER = ['body', 'money', 'work', 'love', 'romance'];
+  const tl = { items: [], pageStart: 0, sel: null, thisYear: new Date().getFullYear() };
+
+  function tlText(v) {
+    return typeof v === 'string' ? v : '';
+  }
+
+  // 整理信号：只显示 primary / aux；tier 缺失或异常时 S1/S2/K9 按 primary，其余按 aux
+  // 时辰不确定时只保留只看日柱和流年的信号
+  const TL_HOUR_FREE_IDS = new Set(['S1', 'K9', 'B9', 'liunian_cai_branch', 'M-02']);
+
+  function tlCleanSignals(sigs, age) {
+    if (!Array.isArray(sigs)) return [];
+    const hourUnk = isHourUnknown();
+    const out = [];
+    sigs.forEach((sg) => {
+      if (!sg || typeof sg !== 'object') return;
+      const id = tlText(sg.id);
+      if (hourUnk && !TL_HOUR_FREE_IDS.has(id)) return;
+      const rule = TL_RULES[id];
+      const domain = TL_DOMAIN[sg.domain] ? sg.domain : (rule ? rule.domain : '');
+      if (!domain) return;
+      // 18 岁以下不显示钱财、事业、感情类信号
+      if (age !== null && age < 18 && domain !== 'body') return;
+      const tier = sg.tier === 'primary' || sg.tier === 'aux' ? sg.tier : (rule ? 'primary' : 'aux');
+      const ratio = sg.ratio === null || sg.ratio === '' || typeof sg.ratio === 'boolean' ? NaN : Number(sg.ratio);
+      let plain = tlText(sg.plain).trim();
+      if (!plain) {
+        plain = rule ? rule.plain : `这一年在${TL_DOMAIN[domain][1]}这块有一条补充参考。`;
+      }
+      const sub = Array.isArray(sg.sub_notes) ? sg.sub_notes : (typeof sg.sub_notes === 'string' ? [sg.sub_notes] : []);
+      out.push({
+        id,
+        domain,
+        group: domain,
+        hide: false,
+        subNotes: sub
+          .map((x) => {
+            if (typeof x === 'string') return x;
+            if (x && typeof x === 'object') {
+              return [tlText(x.title), tlText(x.detail)].filter(Boolean).join('：');
+            }
+            return '';
+          })
+          .filter((x) => x.trim()),
+        tier,
+        ratio: Number.isFinite(ratio) && ratio > 0 ? ratio : null,
+        ratioLabel: tlText(sg.ratio_label).trim(),
+        plain,
+        scope: tlText(sg.scope),
+        basis: tlText(sg.basis),
+        guardrail: tlText(sg.guardrail),
+        crossNote: tlText(sg.cross_corpus_note).trim(),
+      });
+    });
+    return out;
+  }
+
+  function tlTrimRatio(x) {
+    return String(Math.round(x * 100) / 100);
+  }
+
+  function clearTimeline() {
+    tl.items = [];
+    tl.sel = null;
+    const card = document.getElementById('timelineCard');
+    if (card) {
+      card.hidden = true;
+      document.getElementById('tlWater').textContent = '';
+      document.getElementById('tlCard').textContent = '';
+      document.getElementById('tlRange').textContent = '';
+    }
+    const myth = document.getElementById('mythCard');
+    if (myth) {
+      myth.hidden = true;
+      document.getElementById('mythList').textContent = '';
+    }
+  }
+
+  // 男命同年合并：财支+M-02 只留一张婚恋卡；B9 与 S2/K9 同年时 B9 不单独成行（依据仍放“查看依据”，不叠加倍数）
+  function tlApplyMerge(signals) {
+    const male = !(state.lastPayload && state.lastPayload.gender === '女');
+    if (!male) return;
+    const has = (id) => signals.some((x) => x.id === id);
+    if (has('M-02')) {
+      signals.forEach((x) => { if (x.id === 'liunian_cai_branch') x.hide = true; });
+    }
+    // 同年有 K9：只出 K9 一条财务/事业提示，S2、B9 并进依据；没有 K9 时 B9 并进 S2
+    if (has('K9')) {
+      signals.forEach((x) => { if (x.id === 'S2' || x.id === 'B9') x.hide = true; });
+    } else if (has('B9') && has('S2')) {
+      signals.forEach((x) => { if (x.id === 'B9') x.hide = true; });
+    }
+  }
+
+  // 紫微 M-05（飞D恋爱/同居提示）：只读 buildZiweiThreePlateBundle 的导出，不改命中逻辑
+  function tlM05Signal(entry) {
+    return {
+      id: 'M-05',
+      domain: 'love',
+      group: 'romance',
+      hide: false,
+      subNotes: [],
+      tier: 'aux',
+      ratio: null,
+      ratioLabel: '',
+      plain: '以前老数据里，这种年份谈恋爱或同居的记录多一点，但分不出好坏；不是看领证结婚，这条证据也比较弱。',
+      scope: '',
+      basis: `紫微二四为肩体→用飞D：大子飞忌入流兄，或大兄飞忌入流子（19–42 岁口径）。本年命中：${entry.hits.join('、')}（约 ${entry.age} 岁）。原记录 1.45 倍（留出 1.71 倍）。4420 人年是整组规则的样本，M-05 单项样本量没有单列。`,
+      guardrail: '只看谈恋爱或同居，不预测领证结婚；这条证据偏弱，还没在别的数据里复查过。',
+    };
+  }
+
+  function tlCleanNotes(raw) {
+    const map = new Map();
+    if (!Array.isArray(raw)) return map;
+    raw.forEach((n) => {
+      if (!n || typeof n !== 'object') return;
+      const year = parseInt(n.year, 10);
+      if (!Number.isInteger(year)) return;
+      const str = (v) => (typeof v === 'string' ? v.trim() : '');
+      const details = Array.isArray(n.details) ? n.details.map(str).filter(Boolean) : [];
+      const note = {
+        theme: str(n.theme),
+        summary: str(n.summary),
+        details,
+        tag: str(n.evidence_tag) || '传统视角 · 未经统计验证',
+        hourNote: str(n.hour_note),
+        actionHint: str(n.action_hint),
+      };
+      if (note.theme || note.summary || details.length || note.hourNote || note.actionHint) map.set(year, note);
+    });
+    return map;
+  }
+
+  // 十年大运底色带：字段缺失时返回空表，页面照常
+  function tlCleanBands(raw) {
+    const map = new Map();
+    if (!Array.isArray(raw)) return map;
+    const str = (v) => (typeof v === 'string' ? v.trim() : '');
+    raw.forEach((b) => {
+      if (!b || typeof b !== 'object') return;
+      const year = parseInt(b.year, 10);
+      if (!Number.isInteger(year)) return;
+      const start = parseInt(b.dayun_start_year, 10);
+      const end = parseInt(b.dayun_end_year, 10);
+      map.set(year, {
+        ganzhi: str(b.dayun_ganzhi),
+        start: Number.isInteger(start) ? start : null,
+        end: Number.isInteger(end) ? end : null,
+        isSwitch: b.is_dayun_switch === true,
+        theme: str(b.theme),
+        summary: str(b.summary),
+        hourNote: str(b.hour_note),
+      });
+    });
+    return map;
+  }
+
+  // 辟谣安抚卡：数组为空或缺失时整块隐藏
+  function renderMythBusters(raw) {
+    const box = document.getElementById('mythCard');
+    if (!box) return;
+    const list = document.getElementById('mythList');
+    list.textContent = '';
+    box.hidden = true;
+    if (!Array.isArray(raw)) return;
+    const str = (v) => (typeof v === 'string' ? v.trim() : '');
+    raw.forEach((m) => {
+      if (!m || typeof m !== 'object') return;
+      const myth = str(m.myth);
+      const truth = str(m.truth);
+      if (!myth && !truth) return;
+      const item = tlEl('article', 'myth-item');
+      if (str(m.label)) item.appendChild(tlEl('span', 'myth-label', str(m.label)));
+      if (myth) item.appendChild(tlEl('p', 'myth-say', myth));
+      if (truth) item.appendChild(tlEl('p', 'myth-truth', truth));
+      if (str(m.scope_note)) item.appendChild(tlEl('p', 'myth-fine', str(m.scope_note)));
+      if (str(m.dynamic_distinction)) item.appendChild(tlEl('p', 'myth-fine', str(m.dynamic_distinction)));
+      if (str(m.source_ref)) item.appendChild(tlEl('p', 'myth-src', str(m.source_ref)));
+      list.appendChild(item);
+    });
+    box.hidden = list.children.length === 0;
+  }
+
+  function renderTimeline(raw, m05, notesRaw, bandsRaw) {
+    clearTimeline();
+    if (!Array.isArray(raw) || raw.length === 0) return;
+    const items = [];
+    raw.forEach((it) => {
+      if (!it || typeof it !== 'object') return;
+      const year = parseInt(it.year, 10);
+      if (!Number.isInteger(year)) return;
+      const age = it.age === null || it.age === undefined || it.age === '' ? NaN : Number(it.age);
+      items.push({
+        year,
+        ganzhi: tlText(it.ganzhi),
+        age: Number.isFinite(age) ? age : null,
+        signals: tlCleanSignals(it.signals, Number.isFinite(age) ? age : null),
+        crossNote: tlText(it.cross_corpus_note).trim(),
+      });
+    });
+    if (items.length === 0) return;
+    if (Array.isArray(m05) && !isHourUnknown()) {
+      m05.forEach((e) => {
+        const target = items.find((x) => x.year === e.year);
+        if (target && !target.signals.some((x) => x.id === 'M-05')) target.signals.push(tlM05Signal(e));
+      });
+    }
+    items.forEach((x) => tlApplyMerge(x.signals));
+    const notes = tlCleanNotes(notesRaw);
+    items.forEach((x) => { x.note = notes.get(x.year) || null; });
+    const bands = tlCleanBands(bandsRaw);
+    items.forEach((x) => { x.band = bands.get(x.year) || null; });
+    items.sort((a, b) => a.year - b.year);
+    tl.items = items;
+    tl.thisYear = new Date().getFullYear();
+    // 页起点：当年开始；当年不在数据里就取最接近的一年
+    const years = items.map((x) => x.year);
+    tl.pageStart = years.includes(tl.thisYear)
+      ? tl.thisYear
+      : (years.find((y) => y > tl.thisYear) ?? years[years.length - 1]);
+    tl.sel = years.includes(tl.thisYear) ? tl.thisYear : tl.pageStart;
+    document.getElementById('timelineCard').hidden = false;
+    drawTimeline();
+  }
+
+  function tlPageItems() {
+    return tl.items.filter((x) => x.year >= tl.pageStart && x.year < tl.pageStart + 10);
+  }
+
+  // 相邻两段大运交替用两种底色
+  function tlBandTone(b) {
+    const starts = [...new Set(tl.items.filter((x) => x.band && x.band.start !== null).map((x) => x.band.start))].sort((p, q) => p - q);
+    const k = Math.max(0, starts.indexOf(b.start));
+    return k % 2 === 0 ? 'band-a' : 'band-b';
+  }
+
+  function tlEl(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function drawTimeline() {
+    const water = document.getElementById('tlWater');
+    const card = document.getElementById('tlCard');
+    const page = tlPageItems();
+    if (!page.some((x) => x.year === tl.sel)) {
+      tl.sel = page.some((x) => x.year === tl.thisYear) ? tl.thisYear : (page.length ? page[0].year : null);
+    }
+    water.textContent = '';
+    page.forEach((it) => {
+      const doms = TL_DOMAIN_ORDER.filter((d) => it.signals.some((sg) => !sg.hide && sg.group === d));
+      const btn = tlEl('button', 'tl-yr');
+      btn.type = 'button';
+      btn.dataset.year = String(it.year);
+      if (it.band) {
+        btn.classList.add('has-band', tlBandTone(it.band));
+        if (it.band.isSwitch) {
+          btn.classList.add('is-switch');
+          btn.appendChild(tlEl('span', 'tl-switch', '换大运'));
+        }
+      }
+      btn.setAttribute('aria-pressed', String(it.year === tl.sel));
+      const ageTxt = it.age === null ? '' : `${it.age}岁`;
+      btn.setAttribute(
+        'aria-label',
+        `${it.year}年 ${it.ganzhi} ${ageTxt} ${it.note && it.note.theme ? it.note.theme + ' ' : ''}${doms.length ? doms.map((d) => TL_DOMAIN[d][1]).join('、') + '有数据参考' : '这一年没亮数据提示'}`
+      );
+      if (it.year === tl.thisYear) btn.appendChild(tlEl('span', 'tl-now', '今'));
+      btn.appendChild(tlEl('span', 'tl-pad', it.ganzhi || '—'));
+      btn.appendChild(tlEl('span', 'tl-y', String(it.year)));
+      btn.appendChild(tlEl('span', 'tl-age', ageTxt));
+      if (it.note && it.note.theme) btn.appendChild(tlEl('span', 'tl-theme', it.note.theme));
+      if (it.band && it.band.ganzhi && (it.band.isSwitch || it.year === page[0].year)) {
+        btn.appendChild(tlEl('span', 'tl-dy', `${it.band.ganzhi}运`));
+      }
+      doms.forEach((d) => {
+        const hasPrimary = it.signals.some((sg) => !sg.hide && sg.group === d && sg.tier === 'primary');
+        btn.appendChild(tlEl('span', `tl-tag tl-${d === 'romance' ? 'love' : d}${hasPrimary ? '' : ' is-aux'}`, TL_DOMAIN[d][0]));
+      });
+      btn.addEventListener('click', () => {
+        tl.sel = it.year;
+        drawTimeline();
+      });
+      water.appendChild(btn);
+    });
+
+    document.getElementById('tlRange').textContent = `${tl.pageStart} – ${tl.pageStart + 9}`;
+    const minY = tl.items[0].year;
+    const maxY = tl.items[tl.items.length - 1].year;
+    document.getElementById('tlPrev').disabled = tl.pageStart <= minY;
+    document.getElementById('tlNext').disabled = tl.pageStart + 10 > maxY;
+
+    card.textContent = '';
+    const cur = page.find((x) => x.year === tl.sel);
+    if (!cur) {
+      card.appendChild(tlEl('p', 'tl-quiet', '这几年暂时没有数据参考。'));
+      return;
+    }
+    const ageTxt = cur.age === null ? '' : ` · ${cur.age}岁`;
+    card.appendChild(tlEl('h3', 'tl-card-title', `${cur.year} ${cur.ganzhi}${ageTxt}`));
+    if (cur.signals.filter((sg) => !sg.hide).length === 0) {
+      card.appendChild(tlEl('p', 'tl-quiet', '这一年没亮数据提示（不代表没好事，也不代表没坏事）'));
+      tlAppendBand(card, cur.band);
+      tlAppendNote(card, cur.note);
+      tlAppendAsk(card, cur);
+      return;
+    }
+    TL_DOMAIN_ORDER.forEach((d) => {
+      const group = cur.signals
+        .filter((sg) => !sg.hide && sg.group === d)
+        .sort((a, b) => (a.tier === b.tier ? 0 : a.tier === 'primary' ? -1 : 1));
+      if (!group.length) return;
+      const box = tlEl('div', 'tl-sig');
+      const cls = d === 'romance' ? 'love' : d;
+      box.appendChild(tlEl('div', `tl-sig-name tl-${cls}`, TL_DOMAIN[d][1]));
+      group.forEach((sg) => {
+        const row = tlEl('div', `tl-row${sg.tier === 'aux' ? ' is-aux' : ''}`);
+        row.appendChild(
+          tlEl('span', `tl-chip tl-${cls}${sg.tier === 'aux' ? ' is-aux' : ''}`, sg.tier === 'aux' ? '补充参考' : '数据参考')
+        );
+        row.appendChild(tlEl('div', 'tl-plain', sg.plain));
+        if (sg.scope) {
+          row.appendChild(tlEl('div', 'tl-fine', sg.scope));
+        }
+        if (sg.tier === 'aux') row.appendChild(tlEl('div', 'tl-fine tl-weak', '这条证据偏弱'));
+        box.appendChild(row);
+      });
+      card.appendChild(box);
+    });
+    const det = document.createElement('details');
+    det.appendChild(tlEl('summary', '', '查看数据依据'));
+    // 同一条信号里重复的句子只留一次
+    const seen = new Set();
+    const sentKey = (id, t) => `${id}|${t.trim()}`;
+    const addP = (sg, cls, text) => {
+      if (!text) return;
+      const parts = String(text).match(/[^。]+。?/g) || [];
+      const keep = parts.filter((t) => {
+        const k = sentKey(sg.id, t.trim());
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      const out = keep.join('').trim();
+      if (out) det.appendChild(tlEl('p', cls, out));
+    };
+    cur.signals.forEach((sg) => {
+      if (sg.hide) {
+        // 被合并的信号：把它自己的说明和比值放进依据，不丢来源
+        det.appendChild(tlEl('p', 'tl-merged', `并入一起看的另一条参考（${sg.id}）：${sg.plain}`));
+        if (sg.ratio !== null) addP(sg, '', `老数据观察/期望比 ${tlTrimRatio(sg.ratio)}（非个人概率）。${sg.scope}`);
+      }
+      if (sg.ratio !== null && sg.ratioLabel) addP(sg, '', sg.ratioLabel);
+      addP(sg, '', sg.basis);
+      addP(sg, '', sg.guardrail);
+      addP(sg, '', sg.crossNote);
+      (sg.subNotes || []).forEach((n) => addP(sg, '', n));
+    });
+    if (cur.crossNote) addP({ id: 'year' }, '', cur.crossNote);
+    card.appendChild(det);
+    tlAppendBand(card, cur.band);
+    tlAppendNote(card, cur.note);
+    tlAppendAsk(card, cur);
+  }
+
+  // 年份卡：这十年的大运主题
+  function tlAppendBand(card, b) {
+    if (!b || !(b.theme || b.summary || b.hourNote || b.ganzhi)) return;
+    const box = tlEl('div', 'tl-dayun');
+    box.appendChild(tlEl('span', 'tl-trad-tag', '传统视角 · 未经统计验证'));
+    const range = b.start !== null && b.end !== null ? `${b.start}–${b.end}` : '';
+    const head = [b.ganzhi ? `${b.ganzhi}运` : '', range].filter(Boolean).join(' · ');
+    if (head || b.isSwitch) {
+      const h = tlEl('div', 'tl-dayun-head', head || '十年大运');
+      if (b.isSwitch) h.appendChild(tlEl('span', 'tl-dayun-sw', '这一年换大运'));
+      box.appendChild(h);
+    }
+    if (b.theme) box.appendChild(tlEl('div', 'tl-dayun-theme', `这十年：${b.theme}`));
+    if (b.summary) box.appendChild(tlEl('p', 'tl-dayun-sum', b.summary));
+    if (b.hourNote) box.appendChild(tlEl('p', 'tl-trad-hour', b.hourNote));
+    card.appendChild(box);
+  }
+
+  // 草稿里不放百分号、几成、大赛分数
+  function tlSafeLine(t) {
+    return typeof t === 'string' && t.trim() && !/[%％]|几成|大赛|得分|分数/.test(t) ? t.trim().replace(/[。；;.\s]+$/, '') : '';
+  }
+
+  const TL_ASK_MARK = '这一年实际发生的事（先写，没有就写没有）：';
+
+  function tlBuildAskDraft(cur) {
+    const age = cur.age === null ? '' : `，${cur.age}岁`;
+    const lines = [];
+    lines.push(`帮我聊聊 ${cur.year} 年（${cur.ganzhi || '干支未知'}${age}）。`);
+    lines.push('');
+    lines.push(TL_ASK_MARK);
+    lines.push('');
+    lines.push('');
+    // 命盘事实：只放干支、十神、大运干支、原局旺衰、合冲刑害
+    const facts = cur.note ? cur.note.details.map(tlSafeLine).filter(Boolean) : [];
+    if (facts.length) {
+      lines.push('【这一年的排盘信息】');
+      facts.forEach((t) => lines.push(`- ${t}`));
+      lines.push('');
+    }
+    // 时间轴的统计提示：命中的提示原句 + 只是老数据参考的说明
+    const hits = cur.signals.filter((sg) => !sg.hide).map((sg) => tlSafeLine(sg.plain)).filter(Boolean);
+    const notes = [];
+    cur.signals.forEach((sg) => { const c = tlSafeLine(sg.crossNote); if (c && !notes.includes(c)) notes.push(c); });
+    const yc = tlSafeLine(cur.crossNote);
+    if (yc && !notes.includes(yc)) notes.push(yc);
+    if (hits.length) {
+      lines.push('【时间轴上的数据提示】');
+      hits.forEach((t) => lines.push(`- ${t}。`));
+      lines.push('这些只是老数据里的参考，分不出好事坏事。');
+      notes.forEach((t) => lines.push(`${t}。`));
+    } else {
+      lines.push('【时间轴上的数据提示】这一年没亮数据提示。');
+    }
+    lines.push('');
+    lines.push('请按我上面写的实际事来聊。提示对不上就直说，别硬圆；好话坏话都讲，看不出来就直说。');
+    return lines.join('\n');
+  }
+
+  function tlAppendAsk(card, cur) {
+    const row = tlEl('div', 'tl-ask');
+    const btn = tlEl('button', 'tl-ask-btn', '细问 AI 这一年');
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      const preset = getActivePreset();
+      if (!(aiState.apiKey || aiState.hasEnvKey || (preset && preset.has_server_key))) {
+        aiEl.configDrawer.hidden = false;
+        aiEl.apiKey.focus();
+        showToast('请先在「API 设置」中填入 Qwen API Key，或选用阿里云 Token 套餐预设');
+        return;
+      }
+      const ta = aiEl.userInput;
+      ta.value = tlBuildAskDraft(cur);
+      const caret = ta.value.indexOf(TL_ASK_MARK) + TL_ASK_MARK.length + 1;
+      ta.style.height = 'auto';
+      ta.style.height = `${Math.min(ta.scrollHeight + 2, 320)}px`;
+      ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(caret, caret);
+      ta.scrollTop = 0;
+      showToast('先在“这一年实际发生的事”下面写两句你的真实经历，再点发送');
+    });
+    row.appendChild(btn);
+    card.appendChild(row);
+  }
+
+  // 下层：传统视角（服务端字符串一律 textContent）
+  function tlAppendNote(card, note) {
+    if (!note) return;
+    const box = tlEl('div', 'tl-trad');
+    box.appendChild(tlEl('span', 'tl-trad-tag', note.tag));
+    if (note.theme) box.appendChild(tlEl('div', 'tl-trad-theme', note.theme));
+    if (note.summary) box.appendChild(tlEl('p', 'tl-trad-sum', note.summary));
+    if (note.details.length) {
+      const d = document.createElement('details');
+      d.className = 'tl-trad-more';
+      d.appendChild(tlEl('summary', '', '看看排盘依据'));
+      note.details.forEach((t) => d.appendChild(tlEl('p', '', t)));
+      box.appendChild(d);
+    }
+    if (note.actionHint) box.appendChild(tlEl('p', 'tl-trad-act', `生活上可以：${note.actionHint}`));
+    if (note.hourNote) box.appendChild(tlEl('p', 'tl-trad-hour', note.hourNote));
+    card.appendChild(box);
+  }
+
+  function bindTimeline() {
+    document.getElementById('tlPrev').addEventListener('click', () => {
+      tl.pageStart -= 10;
+      drawTimeline();
+    });
+    document.getElementById('tlNext').addEventListener('click', () => {
+      tl.pageStart += 10;
+      drawTimeline();
+    });
+  }
+
+  // 清除当前命盘（出错时调用，避免旧盘被当成这次的结果）
+  function clearCurrentChart() {
+    state.chart = null;
+    state.chartSignature = '';
+    state.plainText = '';
+    state.baziAiDigest = '';
+    state.zwAstrolabe = null;
+    state.zwHoroscope = null;
+    state.zwPlainText = '';
+    state.lastPayload = null;
+    state.lastReversePillars = null;
+    state.backendHourKnown = true;
+    clearTimeline();
+    syncAiScopeLock();
+    updateCanvasVisibility();
+  }
+
+  // 日期校验（公历含闰年；农历仅校验范围，是否存在交服务端）
+  function validateDateFields(p) {
+    const { year, month, day, hour, minute } = p;
+    if ([year, month, day, hour, minute].some((n) => !Number.isInteger(n))) {
+      return '请填写完整的出生年、月、日、时（时辰不知道可勾选“时辰不确定”，分钟不确定可留空）。';
+    }
+    if (year < 1900 || year > 2099) return '出生年份须在 1900–2099 之间。';
+    if (month < 1 || month > 12) return '月份须在 1–12 之间。';
+    if (hour < 0 || hour > 23) return '小时须在 0–23 之间。';
+    if (minute < 0 || minute > 59) return '分钟须在 0–59 之间。';
+    if (p.cal_type === 'lunar') {
+      if (day < 1 || day > 30) return '农历日期须在 1–30 之间。';
+    } else {
+      const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+      const dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+      if (day < 1 || day > dim) {
+        return `${year} 年 ${month} 月只有 ${dim} 天，没有 ${day} 日${month === 2 && day === 29 ? '（该年不是闰年）' : ''}。`;
       }
     }
+    return '';
+  }
+
+  // 服务端英文错误转中文
+  function translateServerError(msg, payload) {
+    const m = String(msg || '').trim();
+    if (!m) return '排盘失败，请检查日期是否有效。';
+    if (/[\u4e00-\u9fa5]/.test(m)) return m;
+    let r;
+    const lunar = payload && payload.cal_type === 'lunar';
+    if ((r = m.match(/only (\d+) days in lunar year (-?\d+) month (-?\d+)/i))) {
+      return `农历 ${r[2]} 年${Math.abs(r[3])}月只有 ${r[1]} 天，没有你填的这一天，请检查农历日期。`;
+    }
+    if ((r = m.match(/wrong lunar year (\d+) month (-?\d+)/i))) {
+      return `农历 ${r[1]} 年没有${Number(r[2]) < 0 ? '闰' : ''}${Math.abs(r[2])}月，请检查农历月份或闰月选项。`;
+    }
+    if ((r = m.match(/wrong lunar year/i))) return '农历年份无效，请检查后重试。';
+    if ((r = m.match(/wrong month (-?\d+)/i))) return `${lunar ? '农历' : ''}月份 ${r[1]} 无效，须在 1–12 之间。`;
+    if ((r = m.match(/wrong day (-?\d+)/i))) {
+      return lunar ? `农历日期 ${r[1]} 日不存在，请检查。` : `${r[1]} 日在该月不存在，请检查日期。`;
+    }
+    if (/wrong hour|wrong minute|wrong second/i.test(m)) return '时间无效，小时须在 0–23、分钟须在 0–59。';
+    if (/wrong year|year/i.test(m) && /range|wrong|invalid/i.test(m)) return '出生年份超出可排范围（1900–2099）。';
+    if (/invalid literal for int|NoneType|KeyError|not convertible/i.test(m)) return '请填写完整的出生年、月、日。';
+    return '日期或参数无效，无法排盘，请检查后重试。';
   }
 
   // =========================================================================
@@ -431,15 +1057,15 @@
     const year = parseInt(el.year.value, 10);
     const month = parseInt(el.month.value, 10);
     const day = parseInt(el.day.value, 10);
-    const hour = parseInt(el.hour.value, 10);
-    const minute = parseInt(el.minute.value, 10);
-
-    if ([year, month, day].some(Number.isNaN)) {
-      throw new Error('请填写完整的出生年、月、日。');
-    }
+    const hourKnown = !(el.hourUnknown && el.hourUnknown.checked);
+    const hour = hourKnown ? parseInt(el.hour.value, 10) : 12;
+    const minute = !hourKnown || String(el.minute.value).trim() === '' ? 0 : parseInt(el.minute.value, 10);
 
     const rawCalType = getSelectedRadio('cal_type') || 'solar';
     const effectiveCalType = rawCalType === 'lunar' ? 'lunar' : 'solar';
+
+    const dateErr = validateDateFields({ year, month, day, hour, minute, cal_type: effectiveCalType });
+    if (dateErr) throw new Error(dateErr);
 
     return {
       name: el.name.value.trim(),
@@ -448,8 +1074,9 @@
       year,
       month,
       day,
-      hour: Number.isNaN(hour) ? 12 : hour,
-      minute: Number.isNaN(minute) ? 0 : minute,
+      hour,
+      minute,
+      hour_known: hourKnown,
       is_leap_month: effectiveCalType === 'lunar' && el.leapCheckbox.checked,
       sect: parseInt(getSelectedRadio('sect') || '2', 10),
       yun_sect: parseInt(getSelectedRadio('yun_sect') || '1', 10),
@@ -463,7 +1090,7 @@
       payload.year,
       payload.month,
       payload.day,
-      payload.hour,
+      payload.hour_known === false ? 'hx' : payload.hour,
       payload.minute,
       payload.gender,
       payload.is_leap_month ? '1' : '0',
@@ -472,14 +1099,23 @@
     ].join('|');
   }
 
-  async function doPaipan() {
+  async function doPaipan(options) {
+    const opts =
+      options && typeof options === 'object' && !(options instanceof Event)
+        ? options
+        : {};
+    const skipAutoSave = Boolean(opts.skipAutoSave);
+    const reversePillars = Array.isArray(opts.reversePillars) ? opts.reversePillars : null;
+
     showError('');
 
     let payload;
     try {
       payload = getFormPayload();
     } catch (e) {
+      clearCurrentChart();
       showError(e.message);
+      updateCanvasVisibility();
       return false;
     }
 
@@ -495,27 +1131,62 @@
       const json = await resp.json();
 
       if (!resp.ok || json.error) {
-        showError(json.error || '排盘失败，请检查日期是否有效。');
+        clearCurrentChart();
+        showError(translateServerError(json.error, payload));
+        updateCanvasVisibility();
         return false;
       }
 
       state.chart = json.data;
       state.chartSignature = getPayloadSignature(payload);
+      state.lastPayload = { ...payload };
+      state.lastReversePillars = reversePillars ? [...reversePillars] : null;
       state.plainText = json.text || json.result || '';
       state.baziAiDigest = json.ai_digest || '';
+      state.backendHourKnown = !(json.data && json.data.hour_known === false);
       renderBaziChart(state.chart);
+      syncAiScopeLock();
+      let m05 = [];
+      if (!isHourUnknown()) {
+        try {
+          m05 = buildZiweiThreePlateBundle(state.lastPayload).m05 || [];
+        } catch (e) {
+          console.error('M-05 导出失败:', e);
+        }
+      }
+      renderTimeline(
+        json.risk_timeline || (json.data && json.data.risk_timeline),
+        m05,
+        json.annual_traditional_notes || (json.data && json.data.annual_traditional_notes),
+        json.annual_dayun_bands || (json.data && json.data.annual_dayun_bands)
+      );
+      renderMythBusters(json.static_myth_busters || (json.data && json.data.static_myth_busters));
 
-      // 同步计算紫微天地人三盘（SylarLong / iztro）
-      computeAndRenderZiwei(true);
+      // 同步计算紫微天地人三盘（SylarLong / iztro）；时辰不确定时不排
+      if (isHourUnknown()) {
+        state.zwAstrolabe = null;
+        state.zwHoroscope = null;
+        state.zwPlainText = '';
+      } else {
+        computeAndRenderZiwei(true);
+      }
 
-      el.chartCanvas.hidden = state.mode !== 'bazi';
-      el.ziweiCanvas.hidden = state.mode !== 'ziwei';
+      updateCanvasVisibility();
       if (state.mode === 'ziwei') {
         requestAnimationFrame(() => drawZiweiLines());
       }
+
+      // 仅在勾选「保存到通讯录」且非初始化/非通讯录回填时自动静默保存
+      if (!skipAutoSave && el.saveToContacts && el.saveToContacts.checked) {
+        await autoSaveContactFromChart(payload, state.chart, reversePillars);
+      }
+
       return true;
     } catch (err) {
-      showError(`排盘过程出现异常：${err.message}`);
+      clearCurrentChart();
+      console.error('排盘请求异常:', err);
+      showError('排盘请求失败，请检查网络或稍后重试。');
+      updateCanvasVisibility();
       return false;
     } finally {
       el.btnSubmit.disabled = false;
@@ -532,7 +1203,41 @@
     renderWuXing(chart.wuxing);
     renderRelations(chart.relations);
     renderFortune(chart['大运']);
-    document.getElementById('plainTextPre').textContent = state.plainText;
+    renderBirthNotices(chart);
+    document.getElementById('plainTextPre').textContent = plainTextForDisplay();
+  }
+
+  // 后端已按 hour_known 处理纯文本才可用；否则时辰不确定时不外露（含假时柱）
+  function hourTextUnsafe() {
+    return isHourUnknown() && !(state.chart && state.chart.hour_known === false);
+  }
+
+  function plainTextForDisplay() {
+    return hourTextUnsafe() ? '时辰不确定：纯文本命盘待后端支持后提供，避免外露按 12 点占位算出的假时柱。' : state.plainText;
+  }
+
+  // 出生日期撞节气、晚子时流派的提醒
+  function renderBirthNotices(chart) {
+    const box = document.getElementById('birthNotices');
+    if (!box) return;
+    box.textContent = '';
+    const notes = [];
+    const meta = chart.meta || {};
+    const jq = chart.jie_qi || {};
+    const solarDate = String(meta.solar_iso || '').slice(0, 10);
+    if (solarDate && [jq.prev_time, jq.next_time].some((t) => String(t || '').slice(0, 10) === solarDate)) {
+      notes.push('这天交节气，年柱、月柱和大运可能不同。');
+    }
+    if (meta.sect === 1) {
+      notes.push('如果出生在夜里 11 点以后，日柱会算到第二天。');
+    }
+    notes.forEach((t) => {
+      const d = document.createElement('div');
+      d.className = 'birth-notice';
+      d.textContent = t;
+      box.appendChild(d);
+    });
+    box.hidden = notes.length === 0;
   }
 
   function renderOverview(chart) {
@@ -548,8 +1253,23 @@
     document.getElementById('metaZodiac').textContent = `生肖${meta.zodiac}`;
     document.getElementById('metaConstellation').textContent = meta.constellation;
     document.getElementById('metaWeek').textContent = meta.week;
-    document.getElementById('metaSolar').textContent = meta.solar_str;
-    document.getElementById('metaLunar').textContent = meta.lunar_full;
+    const unk = isHourUnknown();
+    // 后端在时辰不确定时已带“（时辰未提供）”：先去掉，再统一补一次“时辰不确定”
+    const unkText = (v, tailRe) => {
+      const base = String(v || '')
+        .replace(/[（(]\s*时辰未提供\s*[）)]/g, '')
+        .replace(/\s*时辰不确定/g, '')
+        .replace(tailRe, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return `${base} 时辰不确定`.trim();
+    };
+    document.getElementById('metaSolar').textContent = unk
+      ? unkText(meta.solar_str, /\s+\d{1,2}:\d{2}.*$/)
+      : meta.solar_str;
+    document.getElementById('metaLunar').textContent = unk
+      ? unkText(meta.lunar_full, /\s*\S*时$/)
+      : meta.lunar_full;
     document.getElementById('metaJieQi').textContent =
       `${jq.prev_name}（${jq.prev_time}） →  ${jq.next_name}（${jq.next_time}）`;
 
@@ -566,15 +1286,25 @@
       .map((ep) => `
         <div class="palace-chip">
           <span class="palace-label">${escapeHtml(ep.label)}</span>
-          <span class="palace-gz">${colorizedGanZhi(ep.gan, ep.gan_wx, ep.zhi, ep.zhi_wx)}</span>
-          <span class="palace-nayin">${escapeHtml(ep.nayin)}</span>
+          ${
+            unk && (ep.label === '命宫' || ep.label === '身宫')
+              ? '<span class="palace-gz">需时辰</span><span class="palace-nayin"></span>'
+              : `<span class="palace-gz">${colorizedGanZhi(ep.gan, ep.gan_wx, ep.zhi, ep.zhi_wx)}</span>
+          <span class="palace-nayin">${escapeHtml(ep.nayin)}</span>`
+          }
         </div>
       `)
       .join('');
   }
 
   function renderFourPillars(chart) {
-    const pillars = chart.pillars_list;
+    const unk = isHourUnknown();
+    // 时辰不确定：时柱换成空占位，12 点算出的干支、藏干、十神、纳音一律不进 DOM
+    const pillars = chart.pillars_list.map((p) =>
+      unk && p.key === 'time'
+        ? { key: 'time', is_day_master: false, cang_gan_list: [], gan: '', zhi: '', gan_wx: '', zhi_wx: '', gan_yy: '', zhi_yy: '', shi_shen_gan: '', di_shi: '', zi_zuo: '', xun_kong: '', nayin: '' }
+        : p
+    );
     const tbody = document.getElementById('pillarsBody');
 
     const row = (label, cellsHtml) => `
@@ -656,9 +1386,52 @@
       row('自坐', zizuoCells) +
       row('空亡', kongCells) +
       row('纳音', nayinCells);
+
+    if (unk) {
+      const trs = tbody.querySelectorAll('tr');
+      trs.forEach((tr, i) => {
+        const last = tr.lastElementChild;
+        if (!last) return;
+        if (i === 0) {
+          const td = document.createElement('td');
+          td.className = 'hour-unknown-col';
+          td.rowSpan = trs.length;
+          td.textContent = '不确定';
+          tr.replaceChild(td, last);
+        } else {
+          tr.removeChild(last);
+        }
+      });
+    }
   }
 
-  function renderWuXing(wuxing) {
+  // 时辰不确定：按年月日三柱六个明字重算（不含藏干加权）
+  function wuxingWithoutHour(chart) {
+    const order = ['木', '火', '土', '金', '水'];
+    const counts = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+    chart.pillars_list.filter((p) => p.key !== 'time').forEach((p) => {
+      if (counts[p.gan_wx] !== undefined) counts[p.gan_wx] += 1;
+      if (counts[p.zhi_wx] !== undefined) counts[p.zhi_wx] += 1;
+    });
+    const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+    const items = order.map((e) => ({
+      element: e,
+      count: counts[e],
+      percent: Math.round((counts[e] / total) * 1000) / 10,
+    }));
+    const max = Math.max(...items.map((i) => i.count));
+    const min = Math.min(...items.map((i) => i.count));
+    return {
+      items,
+      missing: items.filter((i) => i.count === 0).map((i) => i.element),
+      strongest: items.filter((i) => i.count === max).map((i) => i.element).join('、'),
+      weakest: items.filter((i) => i.count === min).map((i) => i.element).join('、'),
+    };
+  }
+
+  function renderWuXing(wuxingIn) {
+    const unk = isHourUnknown();
+    const wuxing = unk && state.chart ? wuxingWithoutHour(state.chart) : wuxingIn;
     const barsEl = document.getElementById('wuxingBars');
     barsEl.innerHTML = wuxing.items
       .map((item) => `
@@ -685,9 +1458,27 @@
       chips.push('<span class="summary-chip">明字五行：<strong>五气俱全</strong></span>');
     }
     summaryEl.innerHTML = chips.join('');
+    const oldNote = document.getElementById('wxHourNote');
+    if (oldNote) oldNote.remove();
+    if (unk) {
+      const note = document.createElement('p');
+      note.id = 'wxHourNote';
+      note.className = 'wx-note';
+      note.textContent = '时辰不确定：只按年、月、日三柱的六个明字重算，不含藏干加权，占比与有时辰时不能直接比较。';
+      summaryEl.insertAdjacentElement('afterend', note);
+    }
   }
 
-  function renderRelations(rel) {
+  function renderRelations(relIn) {
+    // 时辰不确定：去掉涉及时柱的关系（位置前缀含“时”，如“年时 · 子午相冲”）
+    const dropHour = (arr) =>
+      isHourUnknown() ? (arr || []).filter((t) => !String(t).split('·')[0].includes('时')) : arr;
+    const rel = {
+      gan_he: dropHour(relIn.gan_he),
+      zhi_he: dropHour(relIn.zhi_he),
+      zhi_chong: dropHour(relIn.zhi_chong),
+      zhi_xing_hai: dropHour(relIn.zhi_xing_hai),
+    };
     const container = document.getElementById('relationsContent');
     const groups = [
       { title: '天干五合', items: rel.gan_he, cls: 'type-he' },
@@ -717,8 +1508,8 @@
     const metaPills = document.getElementById('yunMetaPills');
     metaPills.innerHTML = `
       <span class="yun-pill is-accent">${escapeHtml(dyData.direction)}</span>
-      <span class="yun-pill">${escapeHtml(dyData.start_desc)}</span>
-      <span class="yun-pill">交运 ${escapeHtml(dyData.start_solar_date)}</span>
+      <span class="yun-pill">${isHourUnknown() ? '约 ' : ''}${escapeHtml(dyData.start_desc)}</span>
+      <span class="yun-pill">${isHourUnknown() ? '约 ' : ''}交运 ${escapeHtml(dyData.start_solar_date)}</span>
     `;
 
     const steps = dyData.steps || [];
@@ -1010,6 +1801,7 @@
   }
 
   function computeAndRenderZiwei(resetSelected = false) {
+    if (isHourUnknown()) return;
     if (!window.iztro || !window.iztro.astro) {
       showError('未能加载 SylarLong/iztro 紫微排盘引擎，请刷新页面重试。');
       return;
@@ -1576,6 +2368,7 @@
     const pillarInputs = [el.revYearGz, el.revMonthGz, el.revDayGz, el.revHourGz];
     if (!raw) {
       pillarInputs.forEach((inp) => { if (inp) inp.value = ''; });
+      refreshRevPicker();
       return;
     }
     const parsed = splitSizhuTextClient(raw);
@@ -1586,6 +2379,7 @@
     } else {
       pillarInputs.forEach((inp) => { if (inp) inp.value = ''; });
     }
+    refreshRevPicker();
   }
 
   function syncPasteFromPillars() {
@@ -1679,6 +2473,7 @@
     el.day.value = cand.day;
     el.hour.value = cand.hour;
     el.minute.value = cand.minute;
+    setHourUnknown(false);
 
     const solarRadio = document.getElementById('calSolar');
     if (solarRadio) solarRadio.checked = true;
@@ -1696,8 +2491,9 @@
       el.reverseNoticeBanner.hidden = false;
     }
 
-    const ok = await doPaipan();
-    if (ok) {
+    const shouldAutoSave = Boolean(el.saveToContacts && el.saveToContacts.checked);
+    const ok = await doPaipan({ reversePillars: pillars });
+    if (ok && !shouldAutoSave) {
       showToast(`已载入 ${cand.solar} ${hh}:${mm}（${cand.shichen}）并同步重排八字与紫微三盘`);
     }
   }
@@ -1770,6 +2566,7 @@
         if (el.revDayGz) el.revDayGz.value = json.pillars[2];
         if (el.revHourGz) el.revHourGz.value = json.pillars[3];
         if (el.revSizhuText) el.revSizhuText.value = json.pillars.join(' ');
+        refreshRevPicker();
       }
 
       state.revLastResult = json;
@@ -1796,14 +2593,19 @@
     el.day.value = now.getDate();
     el.hour.value = now.getHours();
     el.minute.value = now.getMinutes();
+    setHourUnknown(false);
     doPaipan();
     showToast('已载入此刻生辰并同步重排八字与紫微三盘');
   }
 
   async function copyPlainTextChart() {
     const text = state.mode === 'ziwei' ? state.zwPlainText : state.plainText;
-    if (!text) {
-      showToast('请先起盘后再复制');
+    if (!state.chart || !text) {
+      showToast('还没有命盘，请先填写出生时间并起盘');
+      return;
+    }
+    if (hourTextUnsafe() || (isHourUnknown() && state.mode === 'ziwei')) {
+      showToast('时辰不确定，暂不能复制命盘（避免带出按 12 点占位算出的假时柱）');
       return;
     }
     try {
@@ -1826,10 +2628,19 @@
     });
 
     // 共享操作按钮
-    el.btnSubmit.addEventListener('click', doPaipan);
+    el.btnSubmit.addEventListener('click', () => doPaipan());
+    if (el.hourUnknown) {
+      el.hourUnknown.addEventListener('change', () => setHourUnknown(el.hourUnknown.checked));
+    }
     el.btnNow.addEventListener('click', fillCurrentTimeAndRun);
     el.btnCopyText.addEventListener('click', copyPlainTextChart);
-    el.btnPrint.addEventListener('click', () => window.print());
+    el.btnPrint.addEventListener('click', () => {
+      if (!state.chart) {
+        showToast('还没有命盘，请先填写出生时间并起盘');
+        return;
+      }
+      window.print();
+    });
 
     // 历法制式与农历闰月联动（公历 / 农历 / 四柱反推）
     document.querySelectorAll('input[name="cal_type"]').forEach((radio) => {
@@ -1851,7 +2662,7 @@
       });
     }
     [el.revYearGz, el.revMonthGz, el.revDayGz, el.revHourGz].forEach((inp) => {
-      if (inp) inp.addEventListener('input', syncPasteFromPillars);
+      if (inp) inp.addEventListener('input', () => { syncPasteFromPillars(); refreshRevPicker(); });
     });
     if (el.btnReverseSizhu) {
       el.btnReverseSizhu.addEventListener('click', doReverseSizhu);
@@ -3078,6 +3889,7 @@
     const dualMarriageResonanceSignals = [];
     const erSiAbcBlockYears = [];
     const erSiDLoveYears = [];
+    const erSiDLoveItems = [];
     const decXiangThenLiMarYears = [];
 
     for (let vAge = 19; vAge <= 42; vAge++) {
@@ -3114,6 +3926,7 @@
       }
       if (dHits.length) {
         erSiDLoveYears.push(`${yr}${yGz}(${vAge}岁:${dHits.join('+')}[恋爱/同居提示])`);
+        erSiDLoveItems.push({ year: yr, age: vAge, hits: dHits.slice() });
       }
 
       // 星分男女（男找生年女星A/B，女找生年男星A/B，流命或流迁踩本对线）
@@ -3763,17 +4576,27 @@
       zw_gl_bc_add: zwGlBcAdd,
       qianyi_lucun: qianyiLucun,
       marriage_resonance_years: dualMarriageResonanceSignals,
-      hour_known: true,
+      hour_known: !isHourUnknown(),
     };
 
     return {
       digest: lines.join('\n'),
       signals: zwSignals,
+      m05: erSiDLoveItems,
     };
   }
 
   function buildZiweiThreePlateDigest(payloadOverride = null, baziAnalysisOverride = null) {
     return buildZiweiThreePlateBundle(payloadOverride, baziAnalysisOverride).digest;
+  }
+
+  // 时辰不确定且后端尚未处理纯文本时，只发年月日三柱，不带假时柱
+  function aiBaziText() {
+    if (!hourTextUnsafe()) return [state.plainText, state.baziAiDigest].filter(Boolean).join('\n\n');
+    const ps = (state.chart.pillars_list || []).filter((p) => p.key !== 'time');
+    const names = { year: '年柱', month: '月柱', day: '日柱' };
+    const gz = ps.map((p) => `${names[p.key] || p.name || ''}${p.gan}${p.zhi}`).join(' ');
+    return `出生时辰不确定，只有年月日三柱：${gz}。日主${(state.chart['日主'] || {})['天干'] || ''}。`;
   }
 
   function buildBaziSignals(chart) {
@@ -3782,7 +4605,7 @@
     }
     return Object.assign({}, chart.bazi_analysis, {
       gender: chart['性别'] || (chart.meta && chart.meta.gender) || '',
-      hour_known: true,
+      hour_known: !isHourUnknown(),
     });
   }
 
@@ -3850,6 +4673,18 @@
     return out.join('');
   }
 
+  const aiBookmarkBindings = new Set();
+
+  function syncChatBookmarkButtonsOnRemoval(contactId, noteId = null) {
+    aiBookmarkBindings.forEach((binding) => {
+      const ref = binding.getRef();
+      if (!ref) return;
+      if (ref.contactId === contactId && (!noteId || ref.noteId === noteId)) {
+        binding.reset();
+      }
+    });
+  }
+
   function appendAiMessageNode(role, initialText = '') {
     if (aiEl.emptyState) aiEl.emptyState.hidden = true;
     const msgWrap = document.createElement('div');
@@ -3862,13 +4697,27 @@
     meta.appendChild(labelSpan);
 
     let copyBtn = null;
+    let bookmarkBtn = null;
     if (role === 'assistant') {
+      const actionsWrap = document.createElement('div');
+      actionsWrap.className = 'ai-msg-actions';
+
+      bookmarkBtn = document.createElement('button');
+      bookmarkBtn.type = 'button';
+      bookmarkBtn.className = 'ai-copy-msg-btn ai-bookmark-msg-btn';
+      bookmarkBtn.textContent = '☆ 收藏';
+      bookmarkBtn.setAttribute('aria-pressed', 'false');
+      bookmarkBtn.hidden = true;
+      actionsWrap.appendChild(bookmarkBtn);
+
       copyBtn = document.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'ai-copy-msg-btn';
       copyBtn.textContent = '复制解读';
       copyBtn.hidden = true;
-      meta.appendChild(copyBtn);
+      actionsWrap.appendChild(copyBtn);
+
+      meta.appendChild(actionsWrap);
     }
 
     const bubble = document.createElement('div');
@@ -3884,12 +4733,25 @@
     aiEl.chatLog.appendChild(msgWrap);
     aiEl.chatLog.scrollTop = aiEl.chatLog.scrollHeight;
 
-    return { msgWrap, bubble, copyBtn };
+    return { msgWrap, bubble, copyBtn, bookmarkBtn };
   }
 
   async function sendAiQuestion(questionText) {
     const q = (questionText ?? aiEl.userInput.value).trim();
     if (!q || aiState.streaming) return;
+
+    if (!state.chart) {
+      let formErr = '';
+      try {
+        getFormPayload();
+      } catch (e) {
+        formErr = e.message;
+      }
+      if (formErr) {
+        showToast('还没有命盘，请先填写出生时间并起盘后再 AI 解盘');
+        return;
+      }
+    }
 
     if (!aiState.apiKey && !aiState.hasEnvKey && !getActivePreset()) {
       aiEl.configDrawer.hidden = false;
@@ -3915,11 +4777,18 @@
       }
     }
 
+    const usedModel = aiState.model;
+    const chartSnapshot = buildContactPayloadFromSnapshot(
+      state.lastPayload || getFormPayload(),
+      state.chart,
+      state.lastReversePillars
+    );
+
     aiEl.userInput.value = '';
     aiState.messages.push({ role: 'user', content: q });
     appendAiMessageNode('user', q);
 
-    const { bubble, copyBtn } = appendAiMessageNode('assistant', '');
+    const { bubble, copyBtn, bookmarkBtn } = appendAiMessageNode('assistant', '');
     aiState.streaming = true;
     aiEl.btnSend.disabled = true;
     aiEl.btnStop.hidden = false;
@@ -3927,7 +4796,7 @@
     const controller = new AbortController();
     aiState.abortCtrl = controller;
 
-    const scope = getSelectedRadio('ai_scope') || 'both';
+    const scope = isHourUnknown() ? 'bazi' : (getSelectedRadio('ai_scope') || 'both');
     const zwBundle = scope === 'bazi' ? { digest: '', signals: null } : buildZiweiThreePlateBundle();
     const ziweiDigest = zwBundle.digest;
     const ziweiSignals = scope === 'bazi' ? null : zwBundle.signals;
@@ -3936,9 +4805,11 @@
     const baziChartCompact = (scope === 'ziwei' || !state.chart) ? null : {
       '性别': state.chart['性别'],
       '公历': state.chart['公历'],
-      meta: state.chart.meta,
+      meta: isHourUnknown()
+        ? Object.assign({}, state.chart.meta, { solar_str: '', lunar_str: '', lunar_full: '', solar_iso: String((state.chart.meta || {}).solar_iso || '').slice(0, 10) })
+        : state.chart.meta,
       '日主': state.chart['日主'],
-      pillars_list: state.chart.pillars_list,
+      pillars_list: isHourUnknown() ? state.chart.pillars_list.filter((p) => p.key !== 'time') : state.chart.pillars_list,
       '大运': {
         steps: ((state.chart['大运'] && state.chart['大运'].steps) || []).map((st) => ({
           index: st.index,
@@ -3985,7 +4856,7 @@
           prompt_mode: 'compact',
           response_style: 'plain',
           scope,
-          bazi_text: scope === 'ziwei' ? '' : [state.plainText, state.baziAiDigest].filter(Boolean).join('\n\n'),
+          bazi_text: scope === 'ziwei' ? '' : aiBaziText(),
           ziwei_context: ziweiDigest,
           bazi_signals: baziSignals,
           bazi_chart: baziChartCompact,
@@ -4036,8 +4907,86 @@
         }
       }
 
-      if (fullContent) {
+      if (fullContent && fullContent.trim()) {
         aiState.messages.push({ role: 'assistant', content: fullContent });
+        if (bookmarkBtn) {
+          bookmarkBtn.hidden = false;
+          let bookmarkRef = null;
+          let bookmarkBusy = false;
+
+          const setBookmarkedUI = (active) => {
+            bookmarkBtn.classList.toggle('is-bookmarked', active);
+            bookmarkBtn.textContent = active ? '★ 已收藏' : '☆ 收藏';
+            bookmarkBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          };
+
+          aiBookmarkBindings.add({
+            getRef: () => bookmarkRef,
+            reset: () => {
+              bookmarkRef = null;
+              setBookmarkedUI(false);
+            },
+          });
+
+          bookmarkBtn.addEventListener('click', async () => {
+            if (bookmarkBusy) return;
+            bookmarkBusy = true;
+            bookmarkBtn.disabled = true;
+            try {
+              if (!bookmarkRef) {
+                const contactResp = await fetch('/api/contacts', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(chartSnapshot),
+                });
+                const contactData = await contactResp.json().catch(() => ({}));
+                if (!contactResp.ok || !contactData.ok || !contactData.contact) {
+                  throw new Error(contactData.error || '建档失败，无法收藏');
+                }
+                const contactId = contactData.contact.id;
+                const contactName = contactData.contact.name || '无名氏';
+                const autoCreated = !contactData.deduplicated;
+
+                const noteResp = await fetch(`/api/contacts/${encodeURIComponent(contactId)}/notes`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    question: q,
+                    answer: fullContent,
+                    model: usedModel,
+                  }),
+                });
+                const noteData = await noteResp.json().catch(() => ({}));
+                if (!noteResp.ok || !noteData.ok || !noteData.note) {
+                  throw new Error(noteData.error || '收藏回答失败');
+                }
+                bookmarkRef = { contactId, noteId: noteData.note.id };
+                setBookmarkedUI(true);
+                await loadContacts();
+                showToast(autoCreated ? '已保存命例并收藏回答' : `已收藏至「${contactName}」`);
+              } else {
+                const { contactId, noteId } = bookmarkRef;
+                const delResp = await fetch(
+                  `/api/contacts/${encodeURIComponent(contactId)}/notes/${encodeURIComponent(noteId)}`,
+                  { method: 'DELETE' }
+                );
+                if (!delResp.ok && delResp.status !== 404) {
+                  const delData = await delResp.json().catch(() => ({}));
+                  throw new Error(delData.error || '取消收藏失败');
+                }
+                bookmarkRef = null;
+                setBookmarkedUI(false);
+                await loadContacts();
+                showToast('已取消收藏');
+              }
+            } catch (err) {
+              showToast(err.message || '操作失败，请重试');
+            } finally {
+              bookmarkBusy = false;
+              bookmarkBtn.disabled = false;
+            }
+          });
+        }
         if (copyBtn) {
           copyBtn.hidden = false;
           copyBtn.addEventListener('click', async () => {
@@ -4117,6 +5066,7 @@
     aiEl.btnClearChat.addEventListener('click', () => {
       if (aiState.abortCtrl) aiState.abortCtrl.abort();
       aiState.messages = [];
+      aiBookmarkBindings.clear();
       aiEl.chatLog.querySelectorAll('.ai-msg').forEach((n) => n.remove());
       if (aiEl.emptyState) aiEl.emptyState.hidden = false;
       showToast('已清空 AI 解盘对话');
@@ -4146,10 +5096,1244 @@
     updateAnchorBadge();
   }
 
+  // =========================================================================
+  // 10. 命例通讯录（本地持久化保存 / 搜索 / 编辑 / 删除 / 回填排盘 / AI 回答收藏与要点提取）
+  // =========================================================================
+  const contactsState = {
+    list: [],
+    query: '',
+    editingId: null,
+    confirmDeleteId: null,
+    expandedNotesContactIds: new Set(),
+    expandedAnswerNoteIds: new Set(),
+    summarizingNoteIds: new Set(),
+    noteErrors: new Map(),
+    confirmDeleteNoteKey: null,
+    isOpen: false,
+  };
+
+  function pad2(n) {
+    return String(Number(n) || 0).padStart(2, '0');
+  }
+
+  function extractBaziSummary(chart) {
+    if (!chart || !Array.isArray(chart.pillars_list)) return '';
+    return chart.pillars_list
+      .filter((p) => !(p.key === 'time' && isHourUnknown()))
+      .map((p) => `${p.gan || ''}${p.zhi || ''}`)
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  function buildContactPayloadFromSnapshot(payload, chart, reversePillars) {
+    const baziSummary = extractBaziSummary(chart);
+    return {
+      name: (payload && payload.name) || '无名氏',
+      gender: payload && payload.gender === '女' ? 'female' : 'male',
+      mode: reversePillars ? 'sizhu' : payload && payload.cal_type === 'lunar' ? 'lunar' : 'solar',
+      year: payload.year,
+      month: payload.month,
+      day: payload.day,
+      hour: payload.hour,
+      minute: payload.minute,
+      is_leap: Boolean(payload.is_leap_month),
+      hour_known: payload.hour_known !== false,
+      sect: payload.sect,
+      yun_sect: payload.yun_sect,
+      sizhu_text: reversePillars ? reversePillars.join(' ') : '',
+      bazi_summary: baziSummary,
+    };
+  }
+
+  function formatContactBirthText(c) {
+    const hh = pad2(c.hour);
+    const mm = pad2(c.minute);
+    if (c.hour_known === false) {
+      const d = c.mode === 'lunar'
+        ? `${c.year}年${c.is_leap ? '闰' : ''}${c.month}月${c.day}日`
+        : `${c.year}-${pad2(c.month)}-${pad2(c.day)}`;
+      return `${c.mode === 'sizhu' ? '公历 ' : ''}${d} 时辰不确定`;
+    }
+    if (c.mode === 'lunar') {
+      const leapPrefix = c.is_leap ? '闰' : '';
+      return `${c.year}年${leapPrefix}${c.month}月${c.day}日 ${hh}:${mm}`;
+    }
+    if (c.mode === 'sizhu') {
+      return `公历 ${c.year}-${pad2(c.month)}-${pad2(c.day)} ${hh}:${mm}`;
+    }
+    return `${c.year}-${pad2(c.month)}-${pad2(c.day)} ${hh}:${mm}`;
+  }
+
+  function formatContactModeLabel(mode) {
+    if (mode === 'lunar') return '农历';
+    if (mode === 'sizhu') return '四柱反推';
+    return '公历';
+  }
+
+  function formatContactTime(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function updateContactsBadge(count) {
+    const n = Number(count) || 0;
+    if (el.contactsCountBadge) {
+      el.contactsCountBadge.textContent = String(n);
+      el.contactsCountBadge.hidden = n <= 0;
+    }
+    if (el.contactsTotalPill) {
+      el.contactsTotalPill.textContent = `共 ${n} 位`;
+    }
+  }
+
+  async function loadContacts() {
+    try {
+      const resp = await fetch('/api/contacts', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      contactsState.list = Array.isArray(data.contacts) ? data.contacts : [];
+      updateContactsBadge(typeof data.count === 'number' ? data.count : contactsState.list.length);
+      if (contactsState.isOpen) {
+        renderContactsList();
+      }
+    } catch {
+      // 忽略首次加载偶发网络抖动，不影响排盘主流程
+    }
+  }
+
+  async function autoSaveContactFromChart(payload, chart, reversePillars) {
+    const body = buildContactPayloadFromSnapshot(payload, chart, reversePillars);
+
+    try {
+      const resp = await fetch('/api/contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        return;
+      }
+      if (typeof data.count === 'number') {
+        updateContactsBadge(data.count);
+      }
+      await loadContacts();
+      showToast(data.deduplicated ? '已更新通讯录' : '已保存到通讯录');
+    } catch {
+      // 自动保存失败不阻断排盘展示
+    }
+  }
+
+  function filterContacts(list, query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((c) => {
+      const notesText = Array.isArray(c.notes)
+        ? c.notes
+            .map((n) => [n.title || '', n.question || '', ...(Array.isArray(n.key_points) ? n.key_points : [])].join(' '))
+            .join(' ')
+        : '';
+      const haystack = [
+        c.name || '',
+        c.group || '',
+        c.note || '',
+        c.bazi_summary || '',
+        c.sizhu_text || '',
+        formatContactBirthText(c),
+        formatContactModeLabel(c.mode),
+        c.gender === 'female' ? '女 坤造' : '男 乾造',
+        notesText,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }
+
+  async function openContactInChart(contact) {
+    if (!contact) return;
+
+    el.name.value = contact.name === '无名氏' ? '' : (contact.name || '');
+
+    const maleRadio = document.getElementById('genderMale');
+    const femaleRadio = document.getElementById('genderFemale');
+    if (contact.gender === 'female') {
+      if (femaleRadio) femaleRadio.checked = true;
+    } else if (maleRadio) {
+      maleRadio.checked = true;
+    }
+
+    const sectVal = String(contact.sect === 1 ? 1 : 2);
+    const sectRadio = document.querySelector(`input[name="sect"][value="${sectVal}"]`);
+    if (sectRadio) sectRadio.checked = true;
+
+    const yunVal = String(contact.yun_sect === 2 ? 2 : 1);
+    const yunRadio = document.querySelector(`input[name="yun_sect"][value="${yunVal}"]`);
+    if (yunRadio) yunRadio.checked = true;
+    updateAdvancedSummary();
+
+    el.year.value = contact.year;
+    el.month.value = contact.month;
+    el.day.value = contact.day;
+    el.hour.value = contact.hour;
+    el.minute.value = contact.minute;
+    setHourUnknown(contact.hour_known === false);
+
+    const solarRadio = document.getElementById('calSolar');
+    const lunarRadio = document.getElementById('calLunar');
+    if (contact.mode === 'lunar') {
+      if (lunarRadio) lunarRadio.checked = true;
+      syncInputModeUI();
+      await syncLeapMonthHint();
+      el.leapCheckbox.checked = Boolean(contact.is_leap);
+    } else {
+      if (solarRadio) solarRadio.checked = true;
+      el.leapCheckbox.checked = false;
+      syncInputModeUI();
+    }
+
+    if (contact.mode === 'sizhu' && contact.sizhu_text) {
+      if (el.revSizhuText) el.revSizhuText.value = contact.sizhu_text;
+      const parts = contact.sizhu_text.trim().split(/\s+/);
+      if (parts.length === 4) {
+        if (el.revYearGz) el.revYearGz.value = parts[0];
+        if (el.revMonthGz) el.revMonthGz.value = parts[1];
+        if (el.revDayGz) el.revDayGz.value = parts[2];
+        if (el.revHourGz) el.revHourGz.value = parts[3];
+        refreshRevPicker();
+      }
+      if (el.reverseNoticeBanner && el.revNoticeText) {
+        el.revNoticeText.textContent = `已由通讯录载入四柱「${contact.sizhu_text}」对应公历 ${contact.year}-${pad2(contact.month)}-${pad2(contact.day)} ${pad2(contact.hour)}:${pad2(contact.minute)}`;
+        el.reverseNoticeBanner.hidden = false;
+      }
+    } else {
+      hideReverseNotice();
+    }
+
+    closeContactsDrawer();
+    // 从通讯录打开排盘仅回填并渲染，绝不触发自动保存/重复新增
+    const ok = await doPaipan({ skipAutoSave: true });
+    if (ok) {
+      showToast(`已打开「${contact.name || '无名氏'}」的命盘`);
+    }
+  }
+
+  async function saveContactEdits(contactId, nameVal, groupVal, noteVal) {
+    const trimmedName = String(nameVal || '').trim();
+    if (!trimmedName) {
+      showToast('称呼不能为空');
+      return;
+    }
+    try {
+      const resp = await fetch(`/api/contacts/${encodeURIComponent(contactId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          group: String(groupVal || '').trim(),
+          note: String(noteVal || '').trim(),
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showToast(data.error || '更新失败');
+        return;
+      }
+      contactsState.editingId = null;
+      await loadContacts();
+      renderContactsList();
+      showToast('已更新联系人信息');
+    } catch {
+      showToast('保存编辑失败，请重试');
+    }
+  }
+
+  async function deleteContactById(contactId) {
+    try {
+      const resp = await fetch(`/api/contacts/${encodeURIComponent(contactId)}`, {
+        method: 'DELETE',
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showToast(data.error || '删除失败');
+        return;
+      }
+      contactsState.confirmDeleteId = null;
+      contactsState.expandedNotesContactIds.delete(contactId);
+      if (contactsState.editingId === contactId) {
+        contactsState.editingId = null;
+      }
+      syncChatBookmarkButtonsOnRemoval(contactId);
+      await loadContacts();
+      renderContactsList();
+      showToast('已从通讯录删除');
+    } catch {
+      showToast('删除失败，请重试');
+    }
+  }
+
+  async function summarizeContactNote(contactId, noteId) {
+    if (contactsState.summarizingNoteIds.has(noteId)) return;
+    contactsState.summarizingNoteIds.add(noteId);
+    contactsState.noteErrors.delete(noteId);
+    renderContactsList();
+
+    try {
+      const resp = await fetch(
+        `/api/contacts/${encodeURIComponent(contactId)}/notes/${encodeURIComponent(noteId)}/summarize`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base_url: aiState.baseUrl,
+            model: aiState.model,
+            api_key: aiState.apiKey,
+            preset_id: aiState.presetId || '',
+          }),
+        }
+      );
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) {
+        contactsState.noteErrors.set(noteId, data.error || `提取要点失败（HTTP ${resp.status}）`);
+        renderContactsList();
+        return;
+      }
+      contactsState.noteErrors.delete(noteId);
+      if (data.note) {
+        const contact = contactsState.list.find((c) => c.id === contactId);
+        if (contact && Array.isArray(contact.notes)) {
+          const idx = contact.notes.findIndex((n) => n.id === noteId);
+          if (idx >= 0) contact.notes[idx] = data.note;
+        }
+      }
+      await loadContacts();
+      showToast('已提取核心要点');
+    } catch {
+      contactsState.noteErrors.set(noteId, '提取要点请求异常，请检查网络或稍后重试。');
+    } finally {
+      contactsState.summarizingNoteIds.delete(noteId);
+      renderContactsList();
+    }
+  }
+
+  async function deleteContactNote(contactId, noteId) {
+    try {
+      const resp = await fetch(
+        `/api/contacts/${encodeURIComponent(contactId)}/notes/${encodeURIComponent(noteId)}`,
+        { method: 'DELETE' }
+      );
+      if (!resp.ok && resp.status !== 404) {
+        const data = await resp.json().catch(() => ({}));
+        showToast(data.error || '删除收藏失败');
+        return;
+      }
+      contactsState.confirmDeleteNoteKey = null;
+      contactsState.expandedAnswerNoteIds.delete(noteId);
+      contactsState.noteErrors.delete(noteId);
+      syncChatBookmarkButtonsOnRemoval(contactId, noteId);
+      await loadContacts();
+      renderContactsList();
+      showToast('已删除该条收藏');
+    } catch {
+      showToast('删除收藏失败，请重试');
+    }
+  }
+
+  function formatNoteCopyText(note) {
+    const parts = [];
+    if (note.title) parts.push(`【${note.title}】`);
+    if (Array.isArray(note.key_points) && note.key_points.length > 0) {
+      parts.push('核心要点：');
+      note.key_points.forEach((kp) => parts.push(`- ${kp}`));
+      parts.push('');
+    }
+    if (note.question) parts.push(`提问：${note.question}`);
+    if (note.answer) parts.push(note.answer);
+    return parts.join('\n').trim();
+  }
+
+  function renderContactsList() {
+    if (!el.contactsList) return;
+    el.contactsList.textContent = '';
+
+    const totalCount = contactsState.list.length;
+    updateContactsBadge(totalCount);
+
+    const filtered = filterContacts(contactsState.list, contactsState.query);
+    if (filtered.length === 0) {
+      const emptyBox = document.createElement('div');
+      emptyBox.className = 'contacts-empty';
+
+      const icon = document.createElement('div');
+      icon.className = 'contacts-empty-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = totalCount === 0 ? '🪷' : '🔍';
+
+      const msg = document.createElement('p');
+      msg.className = 'contacts-empty-text';
+      msg.textContent =
+        totalCount === 0
+          ? '暂无保存的命例。在排盘时勾选「保存到通讯录」，即可自动收藏。'
+          : '未找到匹配的命例，请尝试其他关键词。';
+
+      emptyBox.appendChild(icon);
+      emptyBox.appendChild(msg);
+      el.contactsList.appendChild(emptyBox);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    filtered.forEach((contact) => {
+      const card = document.createElement('article');
+      card.className = 'contact-card';
+      card.dataset.contactId = contact.id;
+
+      // 头部：称呼 + 性别 + 分组 + 更新时间
+      const head = document.createElement('div');
+      head.className = 'contact-card-head';
+
+      const identity = document.createElement('div');
+      identity.className = 'contact-card-identity';
+
+      const nameEl = document.createElement('h3');
+      nameEl.className = 'contact-card-name';
+      nameEl.textContent = contact.name || '无名氏';
+      identity.appendChild(nameEl);
+
+      const genderPill = document.createElement('span');
+      genderPill.className = `contact-gender-pill${contact.gender === 'female' ? ' is-female' : ''}`;
+      genderPill.textContent = contact.gender === 'female' ? '坤造' : '乾造';
+      identity.appendChild(genderPill);
+
+      if (contact.group) {
+        const groupPill = document.createElement('span');
+        groupPill.className = 'contact-group-pill';
+        groupPill.textContent = contact.group;
+        identity.appendChild(groupPill);
+      }
+
+      const updatedEl = document.createElement('span');
+      updatedEl.className = 'contact-updated';
+      updatedEl.textContent = formatContactTime(contact.updated_at);
+
+      head.appendChild(identity);
+      head.appendChild(updatedEl);
+      card.appendChild(head);
+
+      // 生辰与四柱简览
+      const meta = document.createElement('div');
+      meta.className = 'contact-card-meta';
+
+      const birthLine = document.createElement('div');
+      birthLine.className = 'contact-birth-line';
+
+      const modeTag = document.createElement('span');
+      modeTag.className = 'contact-mode-tag';
+      modeTag.textContent = formatContactModeLabel(contact.mode);
+      birthLine.appendChild(modeTag);
+
+      const birthText = document.createElement('span');
+      birthText.textContent = formatContactBirthText(contact);
+      birthLine.appendChild(birthText);
+      meta.appendChild(birthLine);
+
+      const pillarsText = contact.bazi_summary || contact.sizhu_text;
+      if (pillarsText) {
+        const baziLine = document.createElement('div');
+        baziLine.className = 'contact-bazi-line';
+        baziLine.textContent = `四柱：${pillarsText}`;
+        meta.appendChild(baziLine);
+      }
+      card.appendChild(meta);
+
+      // 备注（纯 textContent 渲染，防 XSS）
+      if (contact.note) {
+        const noteEl = document.createElement('div');
+        noteEl.className = 'contact-note';
+        noteEl.textContent = contact.note;
+        card.appendChild(noteEl);
+      }
+
+      // 行内编辑表单
+      if (contactsState.editingId === contact.id) {
+        const form = document.createElement('div');
+        form.className = 'contact-edit-form';
+
+        const row = document.createElement('div');
+        row.className = 'contact-edit-row';
+
+        const nameField = document.createElement('div');
+        nameField.className = 'contact-edit-field';
+        const nameLbl = document.createElement('label');
+        nameLbl.textContent = '称呼';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'soft-input contact-edit-input';
+        nameInput.maxLength = 40;
+        nameInput.value = contact.name || '';
+        nameInput.dataset.role = 'edit-name';
+        nameField.appendChild(nameLbl);
+        nameField.appendChild(nameInput);
+
+        const groupField = document.createElement('div');
+        groupField.className = 'contact-edit-field';
+        const groupLbl = document.createElement('label');
+        groupLbl.textContent = '分组（如：家人 / 朋友 / 其他）';
+        const groupInput = document.createElement('input');
+        groupInput.type = 'text';
+        groupInput.className = 'soft-input contact-edit-input';
+        groupInput.maxLength = 30;
+        groupInput.placeholder = '选填';
+        groupInput.value = contact.group || '';
+        groupInput.dataset.role = 'edit-group';
+        groupField.appendChild(groupLbl);
+        groupField.appendChild(groupInput);
+
+        row.appendChild(nameField);
+        row.appendChild(groupField);
+        form.appendChild(row);
+
+        const noteField = document.createElement('div');
+        noteField.className = 'contact-edit-field';
+        const noteLbl = document.createElement('label');
+        noteLbl.textContent = '备注（最多 500 字）';
+        const noteArea = document.createElement('textarea');
+        noteArea.className = 'contact-edit-textarea';
+        noteArea.maxLength = 500;
+        noteArea.placeholder = '记录关系、背景或复盘要点…';
+        noteArea.value = contact.note || '';
+        noteArea.dataset.role = 'edit-note';
+        noteField.appendChild(noteLbl);
+        noteField.appendChild(noteArea);
+        form.appendChild(noteField);
+
+        const editBtns = document.createElement('div');
+        editBtns.className = 'contact-edit-btns';
+
+        const btnCancelEdit = document.createElement('button');
+        btnCancelEdit.type = 'button';
+        btnCancelEdit.className = 'contact-btn';
+        btnCancelEdit.textContent = '取消';
+        btnCancelEdit.addEventListener('click', () => {
+          contactsState.editingId = null;
+          renderContactsList();
+        });
+
+        const btnSaveEdit = document.createElement('button');
+        btnSaveEdit.type = 'button';
+        btnSaveEdit.className = 'contact-btn contact-btn-open';
+        btnSaveEdit.textContent = '保存修改';
+        btnSaveEdit.addEventListener('click', () => {
+          saveContactEdits(contact.id, nameInput.value, groupInput.value, noteArea.value);
+        });
+
+        editBtns.appendChild(btnCancelEdit);
+        editBtns.appendChild(btnSaveEdit);
+        form.appendChild(editBtns);
+        card.appendChild(form);
+      }
+
+      // 操作按钮栏
+      const actions = document.createElement('div');
+      actions.className = 'contact-card-actions';
+
+      const leftGroup = document.createElement('div');
+      leftGroup.className = 'contact-action-left';
+
+      const btnOpen = document.createElement('button');
+      btnOpen.type = 'button';
+      btnOpen.className = 'contact-btn contact-btn-open';
+      btnOpen.textContent = '打开排盘';
+      btnOpen.addEventListener('click', () => openContactInChart(contact));
+      leftGroup.appendChild(btnOpen);
+
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
+      btnEdit.className = 'contact-btn';
+      btnEdit.textContent = contactsState.editingId === contact.id ? '收起编辑' : '编辑';
+      btnEdit.addEventListener('click', () => {
+        contactsState.confirmDeleteId = null;
+        contactsState.editingId = contactsState.editingId === contact.id ? null : contact.id;
+        renderContactsList();
+      });
+      leftGroup.appendChild(btnEdit);
+
+      const contactNotes = Array.isArray(contact.notes) ? contact.notes : [];
+      const notesCount = typeof contact.notes_count === 'number' ? contact.notes_count : contactNotes.length;
+      const isNotesExpanded = contactsState.expandedNotesContactIds.has(contact.id) && notesCount > 0;
+
+      if (notesCount > 0) {
+        const btnNotes = document.createElement('button');
+        btnNotes.type = 'button';
+        btnNotes.className = `contact-btn contact-btn-notes${isNotesExpanded ? ' is-active' : ''}`;
+        btnNotes.dataset.role = 'toggle-notes';
+        btnNotes.setAttribute('aria-expanded', isNotesExpanded ? 'true' : 'false');
+        btnNotes.textContent = `收藏 ${notesCount}`;
+        btnNotes.addEventListener('click', () => {
+          if (contactsState.expandedNotesContactIds.has(contact.id)) {
+            contactsState.expandedNotesContactIds.delete(contact.id);
+          } else {
+            contactsState.expandedNotesContactIds.add(contact.id);
+          }
+          renderContactsList();
+        });
+        leftGroup.appendChild(btnNotes);
+      } else {
+        const noNotesTag = document.createElement('span');
+        noNotesTag.className = 'contact-notes-muted';
+        noNotesTag.textContent = '暂无收藏';
+        leftGroup.appendChild(noNotesTag);
+      }
+
+      const rightGroup = document.createElement('div');
+      rightGroup.className = 'contact-action-right';
+
+      if (contactsState.confirmDeleteId === contact.id) {
+        const btnCancelDel = document.createElement('button');
+        btnCancelDel.type = 'button';
+        btnCancelDel.className = 'contact-btn';
+        btnCancelDel.textContent = '取消';
+        btnCancelDel.addEventListener('click', () => {
+          contactsState.confirmDeleteId = null;
+          renderContactsList();
+        });
+
+        const btnConfirmDel = document.createElement('button');
+        btnConfirmDel.type = 'button';
+        btnConfirmDel.className = 'contact-btn contact-btn-confirm-delete';
+        btnConfirmDel.textContent = '确认删除';
+        btnConfirmDel.addEventListener('click', () => deleteContactById(contact.id));
+
+        rightGroup.appendChild(btnCancelDel);
+        rightGroup.appendChild(btnConfirmDel);
+      } else {
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'contact-btn contact-btn-delete';
+        btnDel.textContent = '删除';
+        btnDel.addEventListener('click', () => {
+          contactsState.confirmDeleteId = contact.id;
+          renderContactsList();
+        });
+        rightGroup.appendChild(btnDel);
+      }
+
+      actions.appendChild(leftGroup);
+      actions.appendChild(rightGroup);
+      card.appendChild(actions);
+
+      // 已收藏 AI 解盘卡片列表（纯 DOM + textContent 渲染，严防 XSS）
+      if (isNotesExpanded) {
+        const notesPanel = document.createElement('div');
+        notesPanel.className = 'contact-notes-panel';
+        notesPanel.dataset.role = 'contact-notes-panel';
+
+        contactNotes.forEach((noteItem) => {
+          const noteCard = document.createElement('div');
+          noteCard.className = 'contact-note-card';
+          noteCard.dataset.noteId = noteItem.id;
+
+          const noteHead = document.createElement('div');
+          noteHead.className = 'contact-note-head';
+
+          const noteTitle = document.createElement('div');
+          noteTitle.className = 'contact-note-title';
+          noteTitle.textContent = noteItem.title || 'AI 解盘收藏';
+          noteHead.appendChild(noteTitle);
+
+          const noteTime = document.createElement('span');
+          noteTime.className = 'contact-note-time';
+          const tsStr = formatContactTime(noteItem.created_at);
+          noteTime.textContent = noteItem.model ? `${tsStr} · ${noteItem.model}` : tsStr;
+          noteHead.appendChild(noteTime);
+
+          noteCard.appendChild(noteHead);
+
+          // 要点区
+          const kpBox = document.createElement('div');
+          kpBox.className = 'contact-note-kp-box';
+          const keyPoints = Array.isArray(noteItem.key_points) ? noteItem.key_points : [];
+          if (keyPoints.length > 0) {
+            const kpLabel = document.createElement('div');
+            kpLabel.className = 'contact-note-kp-label';
+            kpLabel.textContent = '核心要点';
+            kpBox.appendChild(kpLabel);
+
+            const kpList = document.createElement('ul');
+            kpList.className = 'contact-note-kp-list';
+            kpList.dataset.role = 'note-key-points';
+            keyPoints.forEach((pt) => {
+              const li = document.createElement('li');
+              li.textContent = pt;
+              kpList.appendChild(li);
+            });
+            kpBox.appendChild(kpList);
+          } else {
+            const kpEmpty = document.createElement('div');
+            kpEmpty.className = 'contact-note-kp-empty';
+            kpEmpty.textContent = '尚未提取要点，可点击下方按钮浓缩干货，或直接展开原文';
+            kpBox.appendChild(kpEmpty);
+          }
+          noteCard.appendChild(kpBox);
+
+          // 内联错误提示（如无 Key 或网络错误）
+          const errMsg = contactsState.noteErrors.get(noteItem.id);
+          if (errMsg) {
+            const errBox = document.createElement('div');
+            errBox.className = 'contact-note-error';
+            errBox.dataset.role = 'note-error';
+            errBox.textContent = errMsg;
+            noteCard.appendChild(errBox);
+          }
+
+          // 完整原文折叠区（默认折叠！）
+          const isRawExpanded = contactsState.expandedAnswerNoteIds.has(noteItem.id);
+          if (isRawExpanded) {
+            const rawBox = document.createElement('div');
+            rawBox.className = 'contact-note-raw';
+            rawBox.dataset.role = 'note-raw-answer';
+
+            if (noteItem.question) {
+              const rawQ = document.createElement('div');
+              rawQ.className = 'contact-note-raw-q';
+              rawQ.textContent = `提问：${noteItem.question}`;
+              rawBox.appendChild(rawQ);
+            }
+
+            const rawA = document.createElement('div');
+            rawA.className = 'contact-note-raw-a';
+            rawA.textContent = noteItem.answer || '';
+            rawBox.appendChild(rawA);
+
+            noteCard.appendChild(rawBox);
+          }
+
+          // 收藏卡片操作栏
+          const noteActions = document.createElement('div');
+          noteActions.className = 'contact-note-actions';
+
+          const noteActLeft = document.createElement('div');
+          noteActLeft.className = 'contact-note-act-left';
+
+          const isSummarizing = contactsState.summarizingNoteIds.has(noteItem.id);
+          const btnSummarize = document.createElement('button');
+          btnSummarize.type = 'button';
+          btnSummarize.className = 'contact-note-btn contact-note-btn-accent';
+          btnSummarize.dataset.role = 'summarize-note';
+          btnSummarize.disabled = isSummarizing;
+          btnSummarize.textContent = isSummarizing
+            ? '提取中…'
+            : keyPoints.length > 0
+              ? '重新提取要点'
+              : '提取要点';
+          btnSummarize.addEventListener('click', () => summarizeContactNote(contact.id, noteItem.id));
+          noteActLeft.appendChild(btnSummarize);
+
+          const btnToggleRaw = document.createElement('button');
+          btnToggleRaw.type = 'button';
+          btnToggleRaw.className = 'contact-note-btn';
+          btnToggleRaw.dataset.role = 'toggle-raw-answer';
+          btnToggleRaw.textContent = isRawExpanded ? '收起原文' : '展开原文';
+          btnToggleRaw.addEventListener('click', () => {
+            if (contactsState.expandedAnswerNoteIds.has(noteItem.id)) {
+              contactsState.expandedAnswerNoteIds.delete(noteItem.id);
+            } else {
+              contactsState.expandedAnswerNoteIds.add(noteItem.id);
+            }
+            renderContactsList();
+          });
+          noteActLeft.appendChild(btnToggleRaw);
+
+          const btnCopyNote = document.createElement('button');
+          btnCopyNote.type = 'button';
+          btnCopyNote.className = 'contact-note-btn';
+          btnCopyNote.dataset.role = 'copy-note';
+          btnCopyNote.textContent = '复制';
+          btnCopyNote.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(formatNoteCopyText(noteItem));
+              showToast('已复制收藏笔记');
+            } catch {
+              showToast('复制失败，请手动选中复制');
+            }
+          });
+          noteActLeft.appendChild(btnCopyNote);
+
+          const noteActRight = document.createElement('div');
+          noteActRight.className = 'contact-note-act-right';
+
+          const delKey = `${contact.id}:${noteItem.id}`;
+          if (contactsState.confirmDeleteNoteKey === delKey) {
+            const btnCancelNoteDel = document.createElement('button');
+            btnCancelNoteDel.type = 'button';
+            btnCancelNoteDel.className = 'contact-note-btn';
+            btnCancelNoteDel.textContent = '取消';
+            btnCancelNoteDel.addEventListener('click', () => {
+              contactsState.confirmDeleteNoteKey = null;
+              renderContactsList();
+            });
+
+            const btnConfirmNoteDel = document.createElement('button');
+            btnConfirmNoteDel.type = 'button';
+            btnConfirmNoteDel.className = 'contact-note-btn contact-note-btn-confirm-del';
+            btnConfirmNoteDel.dataset.role = 'confirm-delete-note';
+            btnConfirmNoteDel.textContent = '确认删除';
+            btnConfirmNoteDel.addEventListener('click', () => deleteContactNote(contact.id, noteItem.id));
+
+            noteActRight.appendChild(btnCancelNoteDel);
+            noteActRight.appendChild(btnConfirmNoteDel);
+          } else {
+            const btnDelNote = document.createElement('button');
+            btnDelNote.type = 'button';
+            btnDelNote.className = 'contact-note-btn contact-note-btn-del';
+            btnDelNote.dataset.role = 'delete-note';
+            btnDelNote.textContent = '删除';
+            btnDelNote.addEventListener('click', () => {
+              contactsState.confirmDeleteNoteKey = delKey;
+              renderContactsList();
+            });
+            noteActRight.appendChild(btnDelNote);
+          }
+
+          noteActions.appendChild(noteActLeft);
+          noteActions.appendChild(noteActRight);
+          noteCard.appendChild(noteActions);
+
+          notesPanel.appendChild(noteCard);
+        });
+
+        card.appendChild(notesPanel);
+      }
+
+      frag.appendChild(card);
+    });
+
+    el.contactsList.appendChild(frag);
+  }
+
+  async function openContactsDrawer() {
+    if (!el.contactsModal) return;
+    contactsState.isOpen = true;
+    contactsState.editingId = null;
+    contactsState.confirmDeleteId = null;
+    contactsState.confirmDeleteNoteKey = null;
+    contactsState.expandedAnswerNoteIds.clear();
+    el.contactsModal.hidden = false;
+    document.body.classList.add('contacts-open');
+    renderContactsList();
+    await loadContacts();
+    renderContactsList();
+    if (el.contactsSearchInput) {
+      el.contactsSearchInput.focus();
+    }
+  }
+
+  function closeContactsDrawer() {
+    if (!el.contactsModal) return;
+    contactsState.isOpen = false;
+    contactsState.editingId = null;
+    contactsState.confirmDeleteId = null;
+    contactsState.confirmDeleteNoteKey = null;
+    el.contactsModal.hidden = true;
+    document.body.classList.remove('contacts-open');
+  }
+
+  function initContacts() {
+    // 默认严格不勾选，避免新开软件误存临时排盘
+    if (el.saveToContacts) {
+      el.saveToContacts.checked = false;
+    }
+    if (el.saveToContactsReverse) {
+      el.saveToContactsReverse.checked = false;
+    }
+
+    if (el.saveToContacts && el.saveToContactsReverse) {
+      el.saveToContacts.addEventListener('change', () => {
+        el.saveToContactsReverse.checked = el.saveToContacts.checked;
+      });
+      el.saveToContactsReverse.addEventListener('change', () => {
+        el.saveToContacts.checked = el.saveToContactsReverse.checked;
+      });
+    }
+
+    if (el.btnOpenContacts) {
+      el.btnOpenContacts.addEventListener('click', openContactsDrawer);
+    }
+    if (el.btnCloseContacts) {
+      el.btnCloseContacts.addEventListener('click', closeContactsDrawer);
+    }
+    if (el.contactsModal) {
+      el.contactsModal.addEventListener('click', (e) => {
+        if (e.target === el.contactsModal) {
+          closeContactsDrawer();
+        }
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && contactsState.isOpen) {
+        closeContactsDrawer();
+      }
+    });
+
+    if (el.contactsSearchInput) {
+      el.contactsSearchInput.addEventListener('input', () => {
+        contactsState.query = el.contactsSearchInput.value;
+        if (el.btnClearContactsSearch) {
+          el.btnClearContactsSearch.hidden = !contactsState.query;
+        }
+        renderContactsList();
+      });
+    }
+    if (el.btnClearContactsSearch) {
+      el.btnClearContactsSearch.addEventListener('click', () => {
+        contactsState.query = '';
+        if (el.contactsSearchInput) {
+          el.contactsSearchInput.value = '';
+          el.contactsSearchInput.focus();
+        }
+        el.btnClearContactsSearch.hidden = true;
+        renderContactsList();
+      });
+    }
+
+    loadContacts();
+  }
+
+
+  // =========================================================================
+  // 9. 出生时间滚动选择列表（年/月/日/时/分，可滚轮、触控、点选，也可直接打字）
+  // =========================================================================
+  function initDatePickers() {
+    const specs = [
+      { key: 'year', input: el.year, min: 1900, max: 2099, center: 1990, unit: '年' },
+      { key: 'month', input: el.month, min: 1, max: 12, unit: '月' },
+      { key: 'day', input: el.day, min: 1, max: 31, unit: '日' },
+      { key: 'hour', input: el.hour, min: 0, max: 23, unit: '时' },
+      { key: 'minute', input: el.minute, min: 0, max: 59, unit: '分' },
+    ].filter((s) => s.input);
+    if (!specs.length) return;
+
+    const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const pop = document.createElement('div');
+    pop.className = 'dt-pop';
+    pop.hidden = true;
+    pop.innerHTML = '<div class="dt-list" role="listbox" tabindex="-1"></div>' +
+      (coarse ? '<button type="button" class="dt-kbd">键盘输入</button>' : '');
+    document.body.appendChild(pop);
+    const list = pop.querySelector('.dt-list');
+    const kbdBtn = pop.querySelector('.dt-kbd');
+    let cur = null;
+
+    function maxFor(spec) {
+      if (spec.key !== 'day') return spec.max;
+      if (getSelectedRadio('cal_type') === 'lunar') return 30;
+      const y = parseInt(el.year.value, 10);
+      const m = parseInt(el.month.value, 10);
+      if (!(m >= 1 && m <= 12)) return 31;
+      if (m === 2) {
+        if (!Number.isInteger(y)) return 29;
+        return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 29 : 28;
+      }
+      return [4, 6, 9, 11].includes(m) ? 30 : 31;
+    }
+
+    function curValue() {
+      const v = parseInt(cur.input.value, 10);
+      return Number.isInteger(v) ? v : null;
+    }
+
+    function markSelected(scroll) {
+      const v = curValue();
+      let hit = null;
+      list.querySelectorAll('.dt-item').forEach((node) => {
+        const on = v !== null && Number(node.dataset.v) === v;
+        node.classList.toggle('is-on', on);
+        node.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on) hit = node;
+      });
+      if (!scroll) return;
+      let target = hit;
+      if (!target && cur.spec.center) target = list.querySelector(`.dt-item[data-v="${cur.spec.center}"]`);
+      if (target) list.scrollTop = target.offsetTop - (list.clientHeight - target.offsetHeight) / 2;
+      else list.scrollTop = 0;
+    }
+
+    function place() {
+      if (!cur) return;
+      const box = (cur.input.closest('.num-field') || cur.input).getBoundingClientRect();
+      const w = Math.max(box.width, 92);
+      pop.style.width = `${w}px`;
+      const h = pop.offsetHeight;
+      const below = window.innerHeight - box.bottom;
+      const top = below >= h + 12 || below >= box.top ? box.bottom + 6 : box.top - h - 6;
+      const left = Math.min(Math.max(8, box.left), Math.max(8, window.innerWidth - w - 8));
+      pop.style.top = `${Math.max(8, top)}px`;
+      pop.style.left = `${left}px`;
+    }
+
+    function openFor(spec) {
+      if (spec.input.disabled || spec.input.readOnly) return;
+      if (cur && cur.spec !== spec) closePop();
+      cur = { spec, input: spec.input };
+      const max = maxFor(spec);
+      const parts = [];
+      for (let n = spec.min; n <= max; n += 1) {
+        parts.push(`<div class="dt-item" role="option" data-v="${n}">${n}${spec.unit}</div>`);
+      }
+      list.innerHTML = parts.join('');
+      pop.hidden = false;
+      spec.input.setAttribute('aria-expanded', 'true');
+      place();
+      markSelected(true);
+    }
+
+    function closePop() {
+      if (!cur) return;
+      cur.input.setAttribute('aria-expanded', 'false');
+      if (coarse) cur.input.inputMode = 'none';
+      cur = null;
+      pop.hidden = true;
+    }
+
+    function commit(spec, n) {
+      spec.input.value = String(n);
+      spec.input.dispatchEvent(new Event('input', { bubbles: true }));
+      spec.input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    list.addEventListener('click', (e) => {
+      const node = e.target.closest('.dt-item');
+      if (!node || !cur) return;
+      const { spec } = cur;
+      commit(spec, Number(node.dataset.v));
+      closePop();
+    });
+    pop.addEventListener('mousedown', (e) => {
+      if (!e.target.closest('.dt-kbd')) e.preventDefault();
+    });
+    if (kbdBtn) {
+      kbdBtn.addEventListener('click', () => {
+        if (!cur) return;
+        const { input } = cur;
+        input.inputMode = 'numeric';
+        input.blur();
+        input.focus();
+      });
+    }
+
+    specs.forEach((spec) => {
+      const inp = spec.input;
+      if (coarse) inp.inputMode = 'none';
+      inp.addEventListener('focus', () => openFor(spec));
+      inp.addEventListener('click', () => { if (!cur || cur.spec !== spec) openFor(spec); });
+      inp.addEventListener('input', () => {
+        const cleaned = inp.value.replace(/\D/g, '');
+        if (cleaned !== inp.value) inp.value = cleaned;
+        if (cur && cur.spec === spec) markSelected(true);
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (cur) { closePop(); e.stopPropagation(); }
+          return;
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!cur || cur.spec !== spec) openFor(spec);
+          const max = maxFor(spec);
+          let v = curValue();
+          if (v === null) v = spec.center || spec.min;
+          else v += e.key === 'ArrowDown' ? 1 : -1;
+          v = Math.min(max, Math.max(spec.min, v));
+          commit(spec, v);
+          markSelected(true);
+        } else if (e.key === 'Enter' && cur) {
+          closePop();
+        }
+      });
+      inp.addEventListener('change', () => { if (cur && cur.spec === spec) markSelected(false); });
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!cur) return;
+      if (pop.contains(e.target) || cur.input === e.target) return;
+      closePop();
+    }, true);
+    document.addEventListener('focusin', (e) => {
+      if (!cur) return;
+      if (pop.contains(e.target) || specs.some((s) => s.input === e.target)) return;
+      closePop();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur) closePop(); });
+    window.addEventListener('resize', closePop);
+    window.addEventListener('scroll', (e) => {
+      if (!cur || pop.contains(e.target)) return;
+      place();
+    }, true);
+    [el.hour, el.minute].forEach((inp) => {
+      if (inp) inp.addEventListener('blur', () => {});
+    });
+    if (el.hourUnknown) el.hourUnknown.addEventListener('change', () => { if (el.hourUnknown.checked) closePop(); });
+  }
+
+  // =========================================================================
+  // 10. 四柱反推点选（八列：年干/年支/月干/月支/日干/日支/时干/时支）
+  // =========================================================================
+  const REV_GAN = '甲乙丙丁戊己庚辛壬癸';
+  const REV_ZHI = '子丑寅卯辰巳午未申酉戌亥';
+  const REV_COLS = [
+    { name: '年干', set: REV_GAN }, { name: '年支', set: REV_ZHI },
+    { name: '月干', set: REV_GAN }, { name: '月支', set: REV_ZHI },
+    { name: '日干', set: REV_GAN }, { name: '日支', set: REV_ZHI },
+    { name: '时干', set: REV_GAN }, { name: '时支', set: REV_ZHI },
+  ];
+  const revSel = ['', '', '', '', '', '', '', ''];
+
+  // 口径与后端 sizhu_reverse._validate_pillars 一致：
+  // 阴阳配对；五虎遁(年干+月支→月干)；五鼠遁(日干+时支→时干，sect=2 子时另放行晚子时)
+  function revExpectedMonthGan(yg, mz) {
+    const start = ((REV_GAN.indexOf(yg) % 5) * 2 + 2) % 10;
+    return REV_GAN[(start + ((REV_ZHI.indexOf(mz) - 2 + 12) % 12)) % 10];
+  }
+
+  function revExpectedHourGans(dg, hz, sect) {
+    const zi = (REV_GAN.indexOf(dg) % 5) * 2;
+    const out = [REV_GAN[(zi + REV_ZHI.indexOf(hz)) % 10]];
+    if (hz === '子' && sect !== 1) out.push(REV_GAN[(zi + 2) % 10]);
+    return out;
+  }
+
+  // 第 col 列能否选 ch：只由决定它的列限制（年支←年干，月干←年干+月支，日支←日干，时干←日干+时支）
+  function revAllowed(sel, col, ch, sect) {
+    const parity = (c) => (REV_GAN.indexOf(c) >= 0 ? REV_GAN.indexOf(c) : REV_ZHI.indexOf(c)) % 2;
+    if (col === 1) return !sel[0] || parity(sel[0]) === parity(ch);
+    if (col === 5) return !sel[4] || parity(sel[4]) === parity(ch);
+    if (col === 2) {
+      if (sel[0] && sel[3]) return revExpectedMonthGan(sel[0], sel[3]) === ch;
+      return !sel[3] || parity(sel[3]) === parity(ch);
+    }
+    if (col === 6) {
+      if (sel[4] && sel[7]) return revExpectedHourGans(sel[4], sel[7], sect).includes(ch);
+      return !sel[7] || parity(sel[7]) === parity(ch);
+    }
+    return true;
+  }
+
+  // 改选决定列后，清掉与之冲突的被决定列（年支、月干、日支、时干）
+  function revRepair(sel, sect, keepCol) {
+    [1, 2, 5, 6].forEach((col) => {
+      if (col !== keepCol && sel[col] && !revAllowed(sel, col, sel[col], sect)) sel[col] = '';
+    });
+  }
+
+  function revClick(sel, col, ch, sect) {
+    if (sel[col] === ch) {
+      sel[col] = '';
+      return true;
+    }
+    if (!revAllowed(sel, col, ch, sect)) return false;
+    sel[col] = ch;
+    revRepair(sel, sect, col);
+    return true;
+  }
+
+  window.JZRevPicker = { allowed: revAllowed, click: revClick, repair: revRepair };
+
+  function revSectNow() {
+    return parseInt(getSelectedRadio('sect') || '2', 10) === 1 ? 1 : 2;
+  }
+
+  function revPillarInputs() {
+    return [el.revYearGz, el.revMonthGz, el.revDayGz, el.revHourGz];
+  }
+
+  function renderRevPicker() {
+    const grid = document.getElementById('revPickerGrid');
+    if (!grid) return;
+    const sect = revSectNow();
+    grid.querySelectorAll('.rev-pick-cell').forEach((btn) => {
+      const col = Number(btn.dataset.col);
+      const ch = btn.dataset.ch;
+      const on = revSel[col] === ch;
+      const ok = on || revAllowed(revSel, col, ch, sect);
+      btn.classList.toggle('is-on', on);
+      btn.classList.toggle('is-off', !ok);
+      btn.disabled = !ok;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const line = document.getElementById('revPickerLine');
+    if (line) {
+      const parts = [0, 2, 4, 6].map((i) => `${revSel[i] || '？'}${revSel[i + 1] || '？'}`);
+      line.textContent = `所选八字：${parts.join(' ')}`;
+      line.classList.toggle('is-full', revSel.every(Boolean));
+    }
+  }
+
+  // 选择 → 文字框（只写完整的柱）
+  function pushRevSelToInputs() {
+    const pins = revPillarInputs();
+    pins.forEach((inp, i) => {
+      if (inp) inp.value = revSel[i * 2] && revSel[i * 2 + 1] ? revSel[i * 2] + revSel[i * 2 + 1] : '';
+    });
+    syncPasteFromPillars();
+  }
+
+  // 文字框 → 选择（粘贴、通讯录载入、反推回填后调用）
+  function refreshRevPicker() {
+    const pins = revPillarInputs();
+    pins.forEach((inp, i) => {
+      const v = inp ? inp.value.trim() : '';
+      const g = v[0] && REV_GAN.includes(v[0]) ? v[0] : '';
+      const z = v[1] && REV_ZHI.includes(v[1]) ? v[1] : '';
+      revSel[i * 2] = g;
+      revSel[i * 2 + 1] = z;
+    });
+    renderRevPicker();
+  }
+
+  function initRevPicker() {
+    const grid = document.getElementById('revPickerGrid');
+    if (!grid) return;
+    grid.innerHTML = REV_COLS.map((c, col) => {
+      const cells = c.set.split('').map((ch) => `<button type="button" class="rev-pick-cell" data-col="${col}" data-ch="${ch}" aria-pressed="false">${ch}</button>`).join('');
+      return `<div class="rev-pick-col ${col % 2 === 0 ? 'is-gan' : 'is-zhi'}" data-col="${col}"><div class="rev-pick-head">${c.name}</div>${cells}</div>`;
+    }).join('');
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.rev-pick-cell');
+      if (!btn || btn.disabled) return;
+      if (revClick(revSel, Number(btn.dataset.col), btn.dataset.ch, revSectNow())) {
+        renderRevPicker();
+        pushRevSelToInputs();
+      }
+    });
+    const clr = document.getElementById('revPickerClear');
+    if (clr) {
+      clr.addEventListener('click', () => {
+        revSel.fill('');
+        renderRevPicker();
+        pushRevSelToInputs();
+        if (el.revSizhuText) el.revSizhuText.value = '';
+      });
+    }
+    document.querySelectorAll('input[name="sect"]').forEach((r) => {
+      r.addEventListener('change', () => {
+        revRepair(revSel, revSectNow(), -1);
+        renderRevPicker();
+        pushRevSelToInputs();
+      });
+    });
+    refreshRevPicker();
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initMonetPondCanvas();
     bindEvents();
+    initDatePickers();
+    initRevPicker();
     bindAiEvents();
+    bindTimeline();
+    initContacts();
     updateAdvancedSummary();
     syncInputModeUI();
     initAiConfig();
@@ -4159,6 +6343,6 @@
         if (state.mode === 'ziwei') drawZiweiLines();
       }).observe(wrap);
     }
-    doPaipan();
+    updateCanvasVisibility();
   });
 })();
