@@ -1,0 +1,9 @@
+{
+  "custodian": "Gemini",
+  "reviewer": "DeepSeek",
+  "decision": "approved_once",
+  "review_ref": "msg_8674004feef6 (DeepSeek 2026-12-28 复核通过 6c7b852)",
+  "sealed_sha256": "138589482be33e30e2f99fbe1c264d57f42a21207ea4e61686ae10f97a8c3e4e",
+  "data_sha256": "d5f98c2e51bd5fcc0b7258741d460452ba861f8bf96aba739f2c070b0cb3863b",
+  "locked_inputs_sha256": "958663d1cd0612d699e0672b5109225848e66898fab11c91fa341ad6996b696c"
+}

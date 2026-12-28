@@ -1,0 +1,1063 @@
+{
+  "乙日制煞": {
+    "action": "wu_gui",
+    "effect": "必要",
+    "before": {
+      "goal": "食神制煞",
+      "objective": "ding_xin",
+      "target": "xin",
+      "desired": true,
+      "reached": true,
+      "suspended": null,
+      "source": "子平真诠研习笔记第 10 条及第 15 章例式，合若有效会阻止癸制丁，未设其他救应",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "乙",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xin",
+          "glyph": "辛",
+          "pillar": "月",
+          "mode": "藏",
+          "layer": "原局",
+          "parent": "you",
+          "role": "七煞"
+        },
+        {
+          "id": "ding",
+          "glyph": "丁",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "食神"
+        },
+        {
+          "id": "gui",
+          "glyph": "癸",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "偏印"
+        },
+        {
+          "id": "wu",
+          "glyph": "戊",
+          "pillar": "时",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "正财"
+        }
+      ],
+      "chain": [
+        {
+          "id": "wu_gui",
+          "relation": "合",
+          "source": "wu",
+          "target": "gui",
+          "blockers": [],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "gui_ding",
+          "relation": "克",
+          "source": "gui",
+          "target": "ding",
+          "blockers": [
+            "wu_gui"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "wu_gui"
+          ],
+          "pending": []
+        },
+        {
+          "id": "ding_xin",
+          "relation": "克",
+          "source": "ding",
+          "target": "xin",
+          "blockers": [
+            "gui_ding"
+          ],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        }
+      ]
+    },
+    "after": {
+      "goal": "食神制煞",
+      "objective": "ding_xin",
+      "target": "xin",
+      "desired": true,
+      "reached": false,
+      "suspended": "wu_gui",
+      "source": "子平真诠研习笔记第 10 条及第 15 章例式，合若有效会阻止癸制丁，未设其他救应",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "乙",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xin",
+          "glyph": "辛",
+          "pillar": "月",
+          "mode": "藏",
+          "layer": "原局",
+          "parent": "you",
+          "role": "七煞"
+        },
+        {
+          "id": "ding",
+          "glyph": "丁",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "食神"
+        },
+        {
+          "id": "gui",
+          "glyph": "癸",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "偏印"
+        },
+        {
+          "id": "wu",
+          "glyph": "戊",
+          "pillar": "时",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "正财"
+        }
+      ],
+      "chain": [
+        {
+          "id": "wu_gui",
+          "relation": "合",
+          "source": "wu",
+          "target": "gui",
+          "blockers": [],
+          "enabled": true,
+          "active": false,
+          "reason": "暂停",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "gui_ding",
+          "relation": "克",
+          "source": "gui",
+          "target": "ding",
+          "blockers": [
+            "wu_gui"
+          ],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "ding_xin",
+          "relation": "克",
+          "source": "ding",
+          "target": "xin",
+          "blockers": [
+            "gui_ding"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "gui_ding"
+          ],
+          "pending": []
+        }
+      ]
+    }
+  },
+  "甲日护官": {
+    "action": "wu_gui",
+    "effect": "妨碍",
+    "before": {
+      "goal": "印制伤而护官",
+      "objective": "ding_xin",
+      "target": "xin",
+      "desired": false,
+      "reached": false,
+      "suspended": null,
+      "source": "子平真诠研习笔记第 10 条及第 15 章例式，合若有效会阻止癸制丁，未设其他救应",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xin",
+          "glyph": "辛",
+          "pillar": "月",
+          "mode": "藏",
+          "layer": "原局",
+          "parent": "you",
+          "role": "正官"
+        },
+        {
+          "id": "ding",
+          "glyph": "丁",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "伤官"
+        },
+        {
+          "id": "gui",
+          "glyph": "癸",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "正印"
+        },
+        {
+          "id": "wu",
+          "glyph": "戊",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "偏财"
+        }
+      ],
+      "chain": [
+        {
+          "id": "wu_gui",
+          "relation": "合",
+          "source": "wu",
+          "target": "gui",
+          "blockers": [],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "gui_ding",
+          "relation": "克",
+          "source": "gui",
+          "target": "ding",
+          "blockers": [
+            "wu_gui"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "wu_gui"
+          ],
+          "pending": []
+        },
+        {
+          "id": "ding_xin",
+          "relation": "克",
+          "source": "ding",
+          "target": "xin",
+          "blockers": [
+            "gui_ding"
+          ],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        }
+      ]
+    },
+    "after": {
+      "goal": "印制伤而护官",
+      "objective": "ding_xin",
+      "target": "xin",
+      "desired": false,
+      "reached": true,
+      "suspended": "wu_gui",
+      "source": "子平真诠研习笔记第 10 条及第 15 章例式，合若有效会阻止癸制丁，未设其他救应",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xin",
+          "glyph": "辛",
+          "pillar": "月",
+          "mode": "藏",
+          "layer": "原局",
+          "parent": "you",
+          "role": "正官"
+        },
+        {
+          "id": "ding",
+          "glyph": "丁",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "伤官"
+        },
+        {
+          "id": "gui",
+          "glyph": "癸",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "正印"
+        },
+        {
+          "id": "wu",
+          "glyph": "戊",
+          "pillar": "未载",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "偏财"
+        }
+      ],
+      "chain": [
+        {
+          "id": "wu_gui",
+          "relation": "合",
+          "source": "wu",
+          "target": "gui",
+          "blockers": [],
+          "enabled": true,
+          "active": false,
+          "reason": "暂停",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "gui_ding",
+          "relation": "克",
+          "source": "gui",
+          "target": "ding",
+          "blockers": [
+            "wu_gui"
+          ],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "ding_xin",
+          "relation": "克",
+          "source": "ding",
+          "target": "xin",
+          "blockers": [
+            "gui_ding"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "gui_ding"
+          ],
+          "pending": []
+        }
+      ]
+    }
+  },
+  "单路解冲": {
+    "action": "xu_mao",
+    "effect": "必要",
+    "before": {
+      "goal": "酉免受卯冲",
+      "objective": "mao_you",
+      "target": "you",
+      "desired": false,
+      "reached": true,
+      "suspended": null,
+      "source": "参考第 7 章解冲，合能解冲为显式假设。辰酉合为另设的替代路径开关",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "mao",
+          "glyph": "卯",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xu",
+          "glyph": "戌",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "chen",
+          "glyph": "辰",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        }
+      ],
+      "chain": [
+        {
+          "id": "xu_mao",
+          "relation": "合",
+          "source": "xu",
+          "target": "mao",
+          "blockers": [],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "chen_you",
+          "relation": "合",
+          "source": "chen",
+          "target": "you",
+          "blockers": [],
+          "enabled": false,
+          "active": false,
+          "reason": "前提不满足",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "mao_you",
+          "relation": "冲",
+          "source": "mao",
+          "target": "you",
+          "blockers": [
+            "xu_mao",
+            "chen_you"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "xu_mao"
+          ],
+          "pending": []
+        }
+      ]
+    },
+    "after": {
+      "goal": "酉免受卯冲",
+      "objective": "mao_you",
+      "target": "you",
+      "desired": false,
+      "reached": false,
+      "suspended": "xu_mao",
+      "source": "参考第 7 章解冲，合能解冲为显式假设。辰酉合为另设的替代路径开关",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "mao",
+          "glyph": "卯",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xu",
+          "glyph": "戌",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "chen",
+          "glyph": "辰",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        }
+      ],
+      "chain": [
+        {
+          "id": "xu_mao",
+          "relation": "合",
+          "source": "xu",
+          "target": "mao",
+          "blockers": [],
+          "enabled": true,
+          "active": false,
+          "reason": "暂停",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "chen_you",
+          "relation": "合",
+          "source": "chen",
+          "target": "you",
+          "blockers": [],
+          "enabled": false,
+          "active": false,
+          "reason": "前提不满足",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "mao_you",
+          "relation": "冲",
+          "source": "mao",
+          "target": "you",
+          "blockers": [
+            "xu_mao",
+            "chen_you"
+          ],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        }
+      ]
+    }
+  },
+  "另路解冲": {
+    "action": "xu_mao",
+    "effect": "仍可达",
+    "before": {
+      "goal": "酉免受卯冲",
+      "objective": "mao_you",
+      "target": "you",
+      "desired": false,
+      "reached": true,
+      "suspended": null,
+      "source": "参考第 7 章解冲，合能解冲为显式假设。辰酉合为另设的替代路径开关",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "mao",
+          "glyph": "卯",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xu",
+          "glyph": "戌",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "chen",
+          "glyph": "辰",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        }
+      ],
+      "chain": [
+        {
+          "id": "xu_mao",
+          "relation": "合",
+          "source": "xu",
+          "target": "mao",
+          "blockers": [],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "chen_you",
+          "relation": "合",
+          "source": "chen",
+          "target": "you",
+          "blockers": [],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "mao_you",
+          "relation": "冲",
+          "source": "mao",
+          "target": "you",
+          "blockers": [
+            "xu_mao",
+            "chen_you"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "xu_mao",
+            "chen_you"
+          ],
+          "pending": []
+        }
+      ]
+    },
+    "after": {
+      "goal": "酉免受卯冲",
+      "objective": "mao_you",
+      "target": "you",
+      "desired": false,
+      "reached": true,
+      "suspended": "xu_mao",
+      "source": "参考第 7 章解冲，合能解冲为显式假设。辰酉合为另设的替代路径开关",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "mao",
+          "glyph": "卯",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xu",
+          "glyph": "戌",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "chen",
+          "glyph": "辰",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        }
+      ],
+      "chain": [
+        {
+          "id": "xu_mao",
+          "relation": "合",
+          "source": "xu",
+          "target": "mao",
+          "blockers": [],
+          "enabled": true,
+          "active": false,
+          "reason": "暂停",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "chen_you",
+          "relation": "合",
+          "source": "chen",
+          "target": "you",
+          "blockers": [],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "mao_you",
+          "relation": "冲",
+          "source": "mao",
+          "target": "you",
+          "blockers": [
+            "xu_mao",
+            "chen_you"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "chen_you"
+          ],
+          "pending": []
+        }
+      ]
+    }
+  },
+  "另路待定": {
+    "action": "xu_mao",
+    "effect": "待定",
+    "before": {
+      "goal": "酉免受卯冲",
+      "objective": "mao_you",
+      "target": "you",
+      "desired": false,
+      "reached": true,
+      "suspended": null,
+      "source": "参考第 7 章解冲，合能解冲为显式假设。辰酉合为另设的替代路径开关",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "mao",
+          "glyph": "卯",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xu",
+          "glyph": "戌",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "chen",
+          "glyph": "辰",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        }
+      ],
+      "chain": [
+        {
+          "id": "xu_mao",
+          "relation": "合",
+          "source": "xu",
+          "target": "mao",
+          "blockers": [],
+          "enabled": true,
+          "active": true,
+          "reason": "有效",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "chen_you",
+          "relation": "合",
+          "source": "chen",
+          "target": "you",
+          "blockers": [],
+          "enabled": null,
+          "active": null,
+          "reason": "待定",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "mao_you",
+          "relation": "冲",
+          "source": "mao",
+          "target": "you",
+          "blockers": [
+            "xu_mao",
+            "chen_you"
+          ],
+          "enabled": true,
+          "active": false,
+          "reason": "被阻断",
+          "blocked_by": [
+            "xu_mao"
+          ],
+          "pending": [
+            "chen_you"
+          ]
+        }
+      ]
+    },
+    "after": {
+      "goal": "酉免受卯冲",
+      "objective": "mao_you",
+      "target": "you",
+      "desired": false,
+      "reached": null,
+      "suspended": "xu_mao",
+      "source": "参考第 7 章解冲，合能解冲为显式假设。辰酉合为另设的替代路径开关",
+      "hidden_stems": "yuanhai_cangdun",
+      "nodes": [
+        {
+          "id": "day",
+          "glyph": "甲",
+          "pillar": "日",
+          "mode": "透",
+          "layer": "原局",
+          "parent": null,
+          "role": "日主"
+        },
+        {
+          "id": "you",
+          "glyph": "酉",
+          "pillar": "月",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "mao",
+          "glyph": "卯",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "xu",
+          "glyph": "戌",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        },
+        {
+          "id": "chen",
+          "glyph": "辰",
+          "pillar": "未载",
+          "mode": "支",
+          "layer": "原局",
+          "parent": null,
+          "role": null
+        }
+      ],
+      "chain": [
+        {
+          "id": "xu_mao",
+          "relation": "合",
+          "source": "xu",
+          "target": "mao",
+          "blockers": [],
+          "enabled": true,
+          "active": false,
+          "reason": "暂停",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "chen_you",
+          "relation": "合",
+          "source": "chen",
+          "target": "you",
+          "blockers": [],
+          "enabled": null,
+          "active": null,
+          "reason": "待定",
+          "blocked_by": [],
+          "pending": []
+        },
+        {
+          "id": "mao_you",
+          "relation": "冲",
+          "source": "mao",
+          "target": "you",
+          "blockers": [
+            "xu_mao",
+            "chen_you"
+          ],
+          "enabled": true,
+          "active": null,
+          "reason": "待定",
+          "blocked_by": [],
+          "pending": [
+            "chen_you"
+          ]
+        }
+      ]
+    }
+  }
+}

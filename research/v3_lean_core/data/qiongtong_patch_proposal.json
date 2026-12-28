@@ -1,0 +1,472 @@
+{
+  "schema": "qiongtong-review-v1",
+  "source_version": "0.2.0",
+  "inputs": [
+    "研习笔记/DeepSeek_穷通宝鉴.md",
+    "03_穷通宝鉴/qiongtong_120格调候表.json"
+  ],
+  "proposal_only": true,
+  "validated_cells": 120,
+  "reviewed_findings": 11,
+  "reproduced": {
+    "A": 6,
+    "B": 5
+  },
+  "rows": [
+    {
+      "id": "E1",
+      "group": "A",
+      "cell": "甲-酉",
+      "line": 301,
+      "evidence": "《论甲木》八月：「丁火为先，次用丙火，庚金再次」；提要「用丁制杀，用丙调候，丁丙并用为佐」",
+      "expected": {
+        "array": [
+          "庚",
+          "丁",
+          "丙"
+        ]
+      },
+      "path": "/data/甲/酉",
+      "before": [
+        "庚",
+        "丁",
+        "丙"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [],
+      "ordering_conflicts": [
+        [
+          "丁",
+          "丙",
+          "庚"
+        ]
+      ],
+      "conditional_schema_required": false,
+      "proposed_rules": [
+        {
+          "when": "always",
+          "role": "priority",
+          "stems": [
+            "丁",
+            "丙",
+            "庚"
+          ]
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "E2",
+      "group": "A",
+      "cell": "甲-丑",
+      "line": 302,
+      "evidence": "《论甲木》十二月：「先用庚劈甲，方引丁火…故丁次之」；提要「丁火必不可少…甲木为助，用庚劈甲引丁」",
+      "expected": {
+        "array": [
+          "丁",
+          "庚",
+          "丙"
+        ]
+      },
+      "path": "/data/甲/丑",
+      "before": [
+        "丁",
+        "庚",
+        "丙"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "甲"
+      ],
+      "ordering_conflicts": [
+        [
+          "庚",
+          "丁"
+        ]
+      ],
+      "conditional_schema_required": false,
+      "proposed_rules": [
+        {
+          "when": "always",
+          "role": "precedence",
+          "stems": [
+            "庚",
+            "丁"
+          ]
+        },
+        {
+          "when": "always",
+          "role": "support",
+          "stems": [
+            "甲"
+          ],
+          "target": "丁"
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": [
+        "丙"
+      ]
+    },
+    {
+      "id": "E3",
+      "group": "A",
+      "cell": "乙-戌",
+      "line": 303,
+      "evidence": "提要「以金发水之源。见甲，名藤萝系甲」；《论乙木》九月「见甲申时，名为藤萝系甲」",
+      "expected": {
+        "array": [
+          "癸",
+          "辛"
+        ]
+      },
+      "path": "/data/乙/戌",
+      "before": [
+        "癸",
+        "辛"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "甲"
+      ],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "甲出现",
+          "role": "support",
+          "stems": [
+            "甲"
+          ],
+          "target": "乙",
+          "scope": "提要见甲，正文例为甲申时"
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "E4",
+      "group": "A",
+      "cell": "乙-酉",
+      "line": 304,
+      "evidence": "提要「无癸用壬」；《论乙木》八月「宜暗藏丁，无丁制金」「无癸用壬」",
+      "expected": {
+        "array": [
+          "癸",
+          "丙",
+          "丁"
+        ]
+      },
+      "path": "/data/乙/酉",
+      "before": [
+        "癸",
+        "丙",
+        "丁"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "壬"
+      ],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "无癸",
+          "role": "fallback",
+          "stems": [
+            "壬"
+          ],
+          "replaces": "癸"
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "E5",
+      "group": "A",
+      "cell": "己-酉",
+      "line": 305,
+      "evidence": "提要/原文《论己土》「取辛辅癸」",
+      "expected": {
+        "array": [
+          "丙",
+          "癸"
+        ]
+      },
+      "path": "/data/己/酉",
+      "before": [
+        "丙",
+        "癸"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "辛"
+      ],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "用癸",
+          "role": "support",
+          "stems": [
+            "辛"
+          ],
+          "target": "癸"
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "E6",
+      "group": "A",
+      "cell": "庚-亥",
+      "line": 306,
+      "evidence": "提要「水冷金寒爱丙丁，甲木辅丁」；《论庚金》十月「丁甲两透…」",
+      "expected": {
+        "array": [
+          "丁",
+          "丙"
+        ]
+      },
+      "path": "/data/庚/亥",
+      "before": [
+        "丁",
+        "丙"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "甲"
+      ],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "用丁",
+          "role": "support",
+          "stems": [
+            "甲"
+          ],
+          "target": "丁"
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "C1",
+      "group": "B",
+      "cell": "壬-寅",
+      "line": 309,
+      "evidence": "提要「无比劫,不必用戊,专用庚金,丙火为佐」——正文「有庚丙戊三者齐透，科甲功名」支持列戊，但**应写成「有比劫才用戊」的条件**。",
+      "expected": {
+        "array": [
+          "庚",
+          "丙",
+          "戊"
+        ]
+      },
+      "path": "/data/壬/寅",
+      "before": [
+        "庚",
+        "丙",
+        "戊"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "有比劫",
+          "role": "only_if",
+          "stems": [
+            "戊"
+          ]
+        },
+        {
+          "when": "无比劫",
+          "role": "priority",
+          "stems": [
+            "庚",
+            "丙"
+          ]
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "C2",
+      "group": "B",
+      "cell": "甲-戌",
+      "line": 310,
+      "evidence": "提要「土旺者用甲木，木旺者用庚金」——**顺序依赖条件**，JSON 丢了条件。",
+      "expected": {
+        "lead": "庚"
+      },
+      "path": "/data/甲/戌",
+      "before": [
+        "庚",
+        "甲",
+        "丁",
+        "壬",
+        "癸"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "土旺",
+          "role": "lead",
+          "stems": [
+            "甲"
+          ]
+        },
+        {
+          "when": "木旺",
+          "role": "lead",
+          "stems": [
+            "庚"
+          ]
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "C3",
+      "group": "B",
+      "cell": "癸-巳",
+      "line": 311,
+      "evidence": "提要「无辛用庚。忌丁破格，有壬可免」——缺替补庚、壬。",
+      "expected": {
+        "array": [
+          "辛"
+        ]
+      },
+      "path": "/data/癸/巳",
+      "before": [
+        "辛"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "庚",
+        "壬"
+      ],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "无辛",
+          "role": "fallback",
+          "stems": [
+            "庚"
+          ],
+          "replaces": "辛"
+        },
+        {
+          "when": "丁破格且有壬",
+          "role": "rescue",
+          "stems": [
+            "壬"
+          ],
+          "target": "丁"
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "C4",
+      "group": "B",
+      "cell": "癸-丑",
+      "line": 312,
+      "evidence": "提要「支成金局，要丙透得地…支成火局，又宜用庚辛」——缺条件分支。",
+      "expected": {
+        "array": [
+          "丙",
+          "丁"
+        ]
+      },
+      "path": "/data/癸/丑",
+      "before": [
+        "丙",
+        "丁"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "庚",
+        "辛"
+      ],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "支成金局",
+          "role": "require",
+          "stems": [
+            "丙"
+          ],
+          "condition": "透且得地"
+        },
+        {
+          "when": "支成火局",
+          "role": "use",
+          "stems": [
+            "庚",
+            "辛"
+          ],
+          "ordered": false
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    },
+    {
+      "id": "C5",
+      "group": "B",
+      "cell": "辛-辰",
+      "line": 313,
+      "evidence": "原文三月「若癸出干制丙」——缺癸（条件分支）。",
+      "expected": {
+        "array": [
+          "壬",
+          "甲"
+        ]
+      },
+      "path": "/data/辛/辰",
+      "before": [
+        "壬",
+        "甲"
+      ],
+      "status": "reproduced",
+      "missing_candidates": [
+        "癸"
+      ],
+      "ordering_conflicts": [],
+      "conditional_schema_required": true,
+      "proposed_rules": [
+        {
+          "when": "有丙且癸出干",
+          "role": "control",
+          "stems": [
+            "癸"
+          ],
+          "target": "丙"
+        }
+      ],
+      "half_month": null,
+      "retained_pending_review": []
+    }
+  ],
+  "sha256": {
+    "03_穷通宝鉴/qiongtong_120格调候表.json": "f8deb137e46f9e13310418822fbc0720dc6f7a1f00e7068b244ae3339209f00c",
+    "研习笔记/DeepSeek_穷通宝鉴.md": "b9284304fe2a7966abe9440c0c4cc8d33a642f132751c04a5fb2074164a8eb18"
+  }
+}

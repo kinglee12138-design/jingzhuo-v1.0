@@ -1,0 +1,3244 @@
+{
+  "locked_files_verified": [
+    "jz_clean_v1/full_run/all_2075_labels.json",
+    "jz_clean_v1/core_corpus_raw.json",
+    "jz_clean_v1/split_70_30.json",
+    "jz_clean_v1/explore_jobentry/PREREG.md",
+    "jz_clean_v1/explore_jobentry/results.md",
+    "jz_deep_mining_v1/PREREG.md",
+    "jz_deep_mining_v1/scripts/inventory_events.py",
+    "jz_deep_mining_v1/scripts/feature_defs.py",
+    "jz_deep_mining_v1/outputs/event_inventory.md",
+    "jz_deep_mining_v1/outputs/event_inventory.json"
+  ],
+  "split_meta": {
+    "seed": 20261225,
+    "n_usable_full": 2075,
+    "n_usable_discovery": 1454,
+    "n_usable_holdout": 621
+  },
+  "discovery": {
+    "split": "discovery",
+    "n_usable": 1454,
+    "bh_family_m": 5,
+    "primary": [
+      {
+        "id": "C1",
+        "label": "身旺财弱×食伤生财/财得根 → 增收/创业",
+        "kind": "single",
+        "cohort_people": 502,
+        "cohort_events": 1032,
+        "person_years": 9636,
+        "n_group_people": 103,
+        "n_events_gate": 214,
+        "n_trig_py": 364,
+        "cover": 0.037775,
+        "usual": 0.120069,
+        "seen": 0.131868,
+        "o": 48,
+        "e": 43.705202,
+        "stat": 1.098267,
+        "ci": [
+          0.809704,
+          1.456182
+        ],
+        "p_pois": 0.554578,
+        "p_pois_gt": 0.277289,
+        "swap_mean": 1.00221,
+        "swap_p": 0.237525,
+        "bysrc": {
+          "k693": {
+            "o": 24,
+            "e": 21.66,
+            "n": 185,
+            "oe": 1.11
+          },
+          "tkl": {
+            "o": 12,
+            "e": 12.75,
+            "n": 100,
+            "oe": 0.94
+          },
+          "pdf": {
+            "o": 12,
+            "e": 9.3,
+            "n": 79,
+            "oe": 1.29
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 2,
+        "src_pass": true,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.551397,
+        "q_pois": 0.68824
+      },
+      {
+        "id": "C2",
+        "label": "身旺官弱×财生官/官得根 → 升职/职务变动",
+        "kind": "single",
+        "cohort_people": 590,
+        "cohort_events": 952,
+        "person_years": 8857,
+        "n_group_people": 94,
+        "n_events_gate": 156,
+        "n_trig_py": 282,
+        "cover": 0.031839,
+        "usual": 0.107905,
+        "seen": 0.117021,
+        "o": 33,
+        "e": 30.429205,
+        "stat": 1.084484,
+        "ci": [
+          0.746382,
+          1.523077
+        ],
+        "p_pois": 0.68824,
+        "p_pois_gt": 0.34412,
+        "swap_mean": 1.052983,
+        "swap_p": 0.409182,
+        "bysrc": {
+          "k693": {
+            "o": 17,
+            "e": 12.77,
+            "n": 122,
+            "oe": 1.33
+          },
+          "tkl": {
+            "o": 10,
+            "e": 11.04,
+            "n": 101,
+            "oe": 0.91
+          },
+          "pdf": {
+            "o": 6,
+            "e": 6.62,
+            "n": 59,
+            "oe": 0.91
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.551397,
+        "q_pois": 0.68824
+      },
+      {
+        "id": "C3",
+        "label": "原局同层损格×相神/通关救应 → 事业转折",
+        "kind": "single",
+        "cohort_people": 785,
+        "cohort_events": 1384,
+        "person_years": 12095,
+        "n_group_people": 122,
+        "n_events_gate": 213,
+        "n_trig_py": 460,
+        "cover": 0.038032,
+        "usual": 0.117535,
+        "seen": 0.102174,
+        "o": 47,
+        "e": 54.066316,
+        "stat": 0.869303,
+        "ci": [
+          0.638672,
+          1.15602
+        ],
+        "p_pois": 0.374077,
+        "p_pois_gt": 0.848786,
+        "swap_mean": 0.952651,
+        "swap_p": 0.766467,
+        "bysrc": {
+          "k693": {
+            "o": 18,
+            "e": 24.33,
+            "n": 222,
+            "oe": 0.74
+          },
+          "tkl": {
+            "o": 21,
+            "e": 20.27,
+            "n": 172,
+            "oe": 1.04
+          },
+          "pdf": {
+            "o": 8,
+            "e": 9.47,
+            "n": 66,
+            "oe": 0.84
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.766467,
+        "q_pois": 0.68824
+      },
+      {
+        "id": "C4a",
+        "label": "盖头/截脚折扣（S1灾病内部：顺柱vs逆柱）",
+        "kind": "c4_contrast",
+        "cohort_people": 194,
+        "cohort_events": 255,
+        "person_years": 3023,
+        "n_events_gate": 69,
+        "n_trig_py": 681,
+        "cover": 0.225273,
+        "o_pure": 45,
+        "e_pure": 32.798144,
+        "n_pure": 306,
+        "oe_pure": 1.372029,
+        "ci_pure": [
+          1.000668,
+          1.835935
+        ],
+        "o_clash": 24,
+        "e_clash": 25.465512,
+        "n_clash": 375,
+        "oe_clash": 0.942451,
+        "ci_clash": [
+          0.603663,
+          1.402361
+        ],
+        "usual": 0.085556,
+        "seen": 0.101322,
+        "o": 69,
+        "e": 58.263656,
+        "stat": 0.429578,
+        "rr": 1.455809,
+        "p_pois": 0.167775,
+        "swap_mean": 0.248438,
+        "swap_p": 0.165669,
+        "bysrc": {
+          "k693": {
+            "o_pure": 15,
+            "e_pure": 8.78,
+            "oe_pure": 1.71,
+            "o_clash": 4,
+            "e_clash": 6.71,
+            "oe_clash": 0.6,
+            "delta": 1.11,
+            "o": 19
+          },
+          "tkl": {
+            "o_pure": 6,
+            "e_pure": 4.13,
+            "oe_pure": 1.45,
+            "o_clash": 2,
+            "e_clash": 3.16,
+            "oe_clash": 0.63,
+            "delta": 0.82,
+            "o": 8
+          },
+          "pdf": {
+            "o_pure": 24,
+            "e_pure": 19.88,
+            "oe_pure": 1.21,
+            "o_clash": 18,
+            "e_clash": 15.6,
+            "oe_clash": 1.15,
+            "delta": 0.05,
+            "o": 42
+          }
+        },
+        "src_eligible": 2,
+        "src_same_dir": 2,
+        "src_pass": true,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.551397,
+        "q_pois": 0.68824
+      },
+      {
+        "id": "C4b",
+        "label": "盖头/截脚折扣（S2身强比劫内部：顺柱vs逆柱）",
+        "kind": "c4_contrast",
+        "cohort_people": 367,
+        "cohort_events": 566,
+        "person_years": 6865,
+        "n_events_gate": 105,
+        "n_trig_py": 813,
+        "cover": 0.118427,
+        "o_pure": 60,
+        "e_pure": 38.288175,
+        "n_pure": 314,
+        "oe_pure": 1.567063,
+        "ci_pure": [
+          1.195762,
+          2.017165
+        ],
+        "o_clash": 45,
+        "e_clash": 33.647396,
+        "n_clash": 499,
+        "oe_clash": 1.337399,
+        "ci_clash": [
+          0.975412,
+          1.789596
+        ],
+        "usual": 0.088482,
+        "seen": 0.129151,
+        "o": 105,
+        "e": 71.935571,
+        "stat": 0.229664,
+        "rr": 1.171725,
+        "p_pois": 0.480611,
+        "swap_mean": 0.198134,
+        "swap_p": 0.441118,
+        "bysrc": {
+          "k693": {
+            "o_pure": 23,
+            "e_pure": 12.39,
+            "oe_pure": 1.86,
+            "o_clash": 9,
+            "e_clash": 10.11,
+            "oe_clash": 0.89,
+            "delta": 0.97,
+            "o": 32
+          },
+          "tkl": {
+            "o_pure": 24,
+            "e_pure": 16.11,
+            "oe_pure": 1.49,
+            "o_clash": 20,
+            "e_clash": 14.19,
+            "oe_clash": 1.41,
+            "delta": 0.08,
+            "o": 44
+          },
+          "pdf": {
+            "o_pure": 13,
+            "e_pure": 9.79,
+            "oe_pure": 1.33,
+            "o_clash": 16,
+            "e_clash": 9.35,
+            "oe_clash": 1.71,
+            "delta": -0.38,
+            "o": 29
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 2,
+        "src_pass": true,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.551397,
+        "q_pois": 0.68824
+      },
+      {
+        "id": "C5a",
+        "label": "燥湿土二分（夏木火旺：湿土优燥土交互）",
+        "kind": "c5_interaction",
+        "person_years": 21400,
+        "n_events_gate": 35,
+        "n_trig_py": 302,
+        "cover": 0.014112,
+        "o": 35,
+        "e": 27.947361,
+        "cells": {
+          "fav_pos": {
+            "o": 12,
+            "e": 10.827468,
+            "n": 103,
+            "oe": 1.108292,
+            "ci": [
+              0.572011,
+              1.936098
+            ]
+          },
+          "unfav_pos": {
+            "o": 9,
+            "e": 6.820245,
+            "n": 79,
+            "oe": 1.319601,
+            "ci": [
+              0.602152,
+              2.50518
+            ]
+          },
+          "fav_neg": {
+            "o": 9,
+            "e": 6.540719,
+            "n": 69,
+            "oe": 1.375995,
+            "ci": [
+              0.627885,
+              2.612242
+            ]
+          },
+          "unfav_neg": {
+            "o": 5,
+            "e": 3.758929,
+            "n": 51,
+            "oe": 1.330166,
+            "ci": [
+              0.428662,
+              3.104156
+            ]
+          }
+        },
+        "stat": -0.257138,
+        "p_pois": 0.751229,
+        "swap_mean": -0.559122,
+        "swap_p": 0.345309,
+        "bysrc": {
+          "k693": {
+            "d": 1.45,
+            "o": 11,
+            "min_e": 1.43
+          },
+          "tkl": {
+            "d": -1.01,
+            "o": 16,
+            "min_e": 1.49
+          },
+          "pdf": {
+            "d": -1.9,
+            "o": 8,
+            "min_e": 0.65
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "四土年事件N=35<50；最小分格E=3.76<10；单臂合并E=(17.4,10.6)<20",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C5b",
+        "label": "燥湿土二分（冬金水旺：燥土优湿土交互）",
+        "kind": "c5_interaction",
+        "person_years": 21400,
+        "n_events_gate": 34,
+        "n_trig_py": 368,
+        "cover": 0.017196,
+        "o": 34,
+        "e": 38.461808,
+        "cells": {
+          "fav_pos": {
+            "o": 12,
+            "e": 9.355555,
+            "n": 86,
+            "oe": 1.28266,
+            "ci": [
+              0.662006,
+              2.240705
+            ]
+          },
+          "unfav_pos": {
+            "o": 7,
+            "e": 13.010472,
+            "n": 115,
+            "oe": 0.538028,
+            "ci": [
+              0.215548,
+              1.1086
+            ]
+          },
+          "fav_neg": {
+            "o": 3,
+            "e": 5.689515,
+            "n": 71,
+            "oe": 0.527286,
+            "ci": [
+              0.105976,
+              1.540638
+            ]
+          },
+          "unfav_neg": {
+            "o": 12,
+            "e": 10.406266,
+            "n": 96,
+            "oe": 1.153151,
+            "ci": [
+              0.595163,
+              2.014463
+            ]
+          }
+        },
+        "stat": 1.370498,
+        "p_pois": 0.042315,
+        "swap_mean": 0.576282,
+        "swap_p": 0.081836,
+        "bysrc": {
+          "k693": {
+            "d": 1.18,
+            "o": 9,
+            "min_e": 2.38
+          },
+          "tkl": {
+            "d": 2.2,
+            "o": 18,
+            "min_e": 2.34
+          },
+          "pdf": {
+            "d": 0.57,
+            "o": 7,
+            "min_e": 0.88
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "四土年事件N=34<50；最小分格E=5.69<10；单臂合并E=(15.0,23.4)<20",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C6a（探索性）",
+        "label": "丙午窄版主式（财官旺身弱+运干透印+岁纯比劫）",
+        "kind": "single",
+        "cohort_people": 804,
+        "cohort_events": 1440,
+        "person_years": 12990,
+        "n_group_people": 235,
+        "n_events_gate": 429,
+        "n_trig_py": 9,
+        "cover": 0.000693,
+        "usual": 0.123807,
+        "seen": 0.111111,
+        "o": 1,
+        "e": 1.114262,
+        "stat": 0.897455,
+        "ci": [
+          0.01173,
+          4.993311
+        ],
+        "p_pois": 1.0,
+        "p_pois_gt": 0.671843,
+        "swap_mean": 0.958187,
+        "swap_p": 0.500998,
+        "bysrc": {
+          "k693": {
+            "o": 0,
+            "e": 0.57,
+            "n": 4,
+            "oe": 0.0
+          },
+          "tkl": {
+            "o": 0,
+            "e": 0.2,
+            "n": 2,
+            "oe": 0.0
+          },
+          "pdf": {
+            "o": 1,
+            "e": 0.34,
+            "n": 3,
+            "oe": 2.94
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "期望E=1.11<15",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C6b（探索性）",
+        "label": "丙午窄版子集（C6a+岁支六冲原局官支）",
+        "kind": "single",
+        "cohort_people": 804,
+        "cohort_events": 1440,
+        "person_years": 12990,
+        "n_group_people": 235,
+        "n_events_gate": 429,
+        "n_trig_py": 0,
+        "cover": 0.0,
+        "usual": 0.0,
+        "seen": 0.0,
+        "o": 0,
+        "e": 0.0,
+        "stat": null,
+        "ci": [
+          null,
+          null
+        ],
+        "p_pois": 1.0,
+        "p_pois_gt": 1.0,
+        "swap_mean": null,
+        "swap_p": null,
+        "bysrc": {
+          "k693": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          },
+          "tkl": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          },
+          "pdf": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "期望E=0.00<15",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      }
+    ]
+  },
+  "holdout": {
+    "split": "holdout",
+    "n_usable": 621,
+    "bh_family_m": 2,
+    "primary": [
+      {
+        "id": "C1",
+        "label": "身旺财弱×食伤生财/财得根 → 增收/创业",
+        "kind": "single",
+        "cohort_people": 234,
+        "cohort_events": 486,
+        "person_years": 4289,
+        "n_group_people": 38,
+        "n_events_gate": 81,
+        "n_trig_py": 127,
+        "cover": 0.029611,
+        "usual": 0.106258,
+        "seen": 0.094488,
+        "o": 12,
+        "e": 13.494821,
+        "stat": 0.88923,
+        "ci": [
+          0.458949,
+          1.553413
+        ],
+        "p_pois": 0.819753,
+        "p_pois_gt": 0.695064,
+        "swap_mean": 1.011006,
+        "swap_p": 0.726547,
+        "bysrc": {
+          "k693": {
+            "o": 5,
+            "e": 6.01,
+            "n": 55,
+            "oe": 0.83
+          },
+          "tkl": {
+            "o": 5,
+            "e": 4.59,
+            "n": 47,
+            "oe": 1.09
+          },
+          "pdf": {
+            "o": 2,
+            "e": 2.9,
+            "n": 25,
+            "oe": 0.69
+          }
+        },
+        "src_eligible": 1,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "期望E=13.49<15",
+        "bh_family_m": 2,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C2",
+        "label": "身旺官弱×财生官/官得根 → 升职/职务变动",
+        "kind": "single",
+        "cohort_people": 232,
+        "cohort_events": 407,
+        "person_years": 3556,
+        "n_group_people": 44,
+        "n_events_gate": 85,
+        "n_trig_py": 136,
+        "cover": 0.038245,
+        "usual": 0.128068,
+        "seen": 0.139706,
+        "o": 19,
+        "e": 17.417232,
+        "stat": 1.090874,
+        "ci": [
+          0.656469,
+          1.703632
+        ],
+        "p_pois": 0.766767,
+        "p_pois_gt": 0.383383,
+        "swap_mean": 1.027981,
+        "swap_p": 0.371257,
+        "bysrc": {
+          "k693": {
+            "o": 5,
+            "e": 5.55,
+            "n": 47,
+            "oe": 0.9
+          },
+          "tkl": {
+            "o": 9,
+            "e": 8.08,
+            "n": 64,
+            "oe": 1.11
+          },
+          "pdf": {
+            "o": 5,
+            "e": 3.79,
+            "n": 25,
+            "oe": 1.32
+          }
+        },
+        "src_eligible": 2,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 2,
+        "q_swap": 0.636727,
+        "q_pois": 0.794506
+      },
+      {
+        "id": "C3",
+        "label": "原局同层损格×相神/通关救应 → 事业转折",
+        "kind": "single",
+        "cohort_people": 342,
+        "cohort_events": 630,
+        "person_years": 5261,
+        "n_group_people": 65,
+        "n_events_gate": 124,
+        "n_trig_py": 241,
+        "cover": 0.045809,
+        "usual": 0.124827,
+        "seen": 0.116183,
+        "o": 28,
+        "e": 30.083256,
+        "stat": 0.93075,
+        "ci": [
+          0.618335,
+          1.345252
+        ],
+        "p_pois": 0.794506,
+        "p_pois_gt": 0.672564,
+        "swap_mean": 0.985991,
+        "swap_p": 0.636727,
+        "bysrc": {
+          "k693": {
+            "o": 7,
+            "e": 14.34,
+            "n": 127,
+            "oe": 0.49
+          },
+          "tkl": {
+            "o": 16,
+            "e": 11.74,
+            "n": 87,
+            "oe": 1.36
+          },
+          "pdf": {
+            "o": 5,
+            "e": 4.0,
+            "n": 27,
+            "oe": 1.25
+          }
+        },
+        "src_eligible": 2,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 2,
+        "q_swap": 0.636727,
+        "q_pois": 0.794506
+      },
+      {
+        "id": "C4a",
+        "label": "盖头/截脚折扣（S1灾病内部：顺柱vs逆柱）",
+        "kind": "c4_contrast",
+        "cohort_people": 96,
+        "cohort_events": 127,
+        "person_years": 1518,
+        "n_events_gate": 32,
+        "n_trig_py": 334,
+        "cover": 0.220026,
+        "o_pure": 18,
+        "e_pure": 16.24695,
+        "n_pure": 148,
+        "oe_pure": 1.1079,
+        "ci_pure": [
+          0.65627,
+          1.751064
+        ],
+        "o_clash": 14,
+        "e_clash": 12.2422,
+        "n_clash": 186,
+        "oe_clash": 1.143585,
+        "ci_clash": [
+          0.624679,
+          1.91887
+        ],
+        "usual": 0.085297,
+        "seen": 0.095808,
+        "o": 32,
+        "e": 28.48915,
+        "stat": -0.035685,
+        "rr": 0.968796,
+        "p_pois": 1.0,
+        "swap_mean": 0.070995,
+        "swap_p": 0.638723,
+        "bysrc": {
+          "k693": {
+            "o_pure": 4,
+            "e_pure": 4.29,
+            "oe_pure": 0.93,
+            "o_clash": 3,
+            "e_clash": 3.27,
+            "oe_clash": 0.92,
+            "delta": 0.01,
+            "o": 7
+          },
+          "tkl": {
+            "o_pure": 1,
+            "e_pure": 2.51,
+            "oe_pure": 0.4,
+            "o_clash": 2,
+            "e_clash": 2.09,
+            "oe_clash": 0.96,
+            "delta": -0.56,
+            "o": 3
+          },
+          "pdf": {
+            "o_pure": 13,
+            "e_pure": 9.44,
+            "oe_pure": 1.38,
+            "o_clash": 9,
+            "e_clash": 6.88,
+            "oe_clash": 1.31,
+            "delta": 0.07,
+            "o": 22
+          }
+        },
+        "src_eligible": 1,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "父信号内事件N=32<50；逆柱E=12.24<15",
+        "bh_family_m": 2,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C4b",
+        "label": "盖头/截脚折扣（S2身强比劫内部：顺柱vs逆柱）",
+        "kind": "c4_contrast",
+        "cohort_people": 168,
+        "cohort_events": 256,
+        "person_years": 3000,
+        "n_events_gate": 37,
+        "n_trig_py": 331,
+        "cover": 0.110333,
+        "o_pure": 22,
+        "e_pure": 16.718522,
+        "n_pure": 130,
+        "oe_pure": 1.315906,
+        "ci_pure": [
+          0.824377,
+          1.992401
+        ],
+        "o_clash": 15,
+        "e_clash": 12.499646,
+        "n_clash": 201,
+        "oe_clash": 1.200034,
+        "ci_clash": [
+          0.671153,
+          1.979402
+        ],
+        "usual": 0.088272,
+        "seen": 0.111782,
+        "o": 37,
+        "e": 29.218167,
+        "stat": 0.115872,
+        "rr": 1.096557,
+        "p_pois": 0.91957,
+        "swap_mean": 0.209265,
+        "swap_p": 0.640719,
+        "bysrc": {
+          "k693": {
+            "o_pure": 8,
+            "e_pure": 5.51,
+            "oe_pure": 1.45,
+            "o_clash": 4,
+            "e_clash": 5.68,
+            "oe_clash": 0.7,
+            "delta": 0.75,
+            "o": 12
+          },
+          "tkl": {
+            "o_pure": 9,
+            "e_pure": 4.97,
+            "oe_pure": 1.81,
+            "o_clash": 8,
+            "e_clash": 3.2,
+            "oe_clash": 2.5,
+            "delta": -0.69,
+            "o": 17
+          },
+          "pdf": {
+            "o_pure": 5,
+            "e_pure": 6.24,
+            "oe_pure": 0.8,
+            "o_clash": 3,
+            "e_clash": 3.63,
+            "oe_clash": 0.83,
+            "delta": -0.03,
+            "o": 8
+          }
+        },
+        "src_eligible": 1,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "父信号内事件N=37<50；逆柱E=12.50<15",
+        "bh_family_m": 2,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C5a",
+        "label": "燥湿土二分（夏木火旺：湿土优燥土交互）",
+        "kind": "c5_interaction",
+        "person_years": 9331,
+        "n_events_gate": 8,
+        "n_trig_py": 52,
+        "cover": 0.005573,
+        "o": 8,
+        "e": 6.465119,
+        "cells": {
+          "fav_pos": {
+            "o": 5,
+            "e": 4.001104,
+            "n": 27,
+            "oe": 1.249655,
+            "ci": [
+              0.402716,
+              2.916271
+            ]
+          },
+          "unfav_pos": {
+            "o": 3,
+            "e": 2.150758,
+            "n": 21,
+            "oe": 1.394857,
+            "ci": [
+              0.280344,
+              4.075534
+            ]
+          },
+          "fav_neg": {
+            "o": 0,
+            "e": 0.24267,
+            "n": 2,
+            "oe": 0.0,
+            "ci": [
+              0.0,
+              15.115594
+            ]
+          },
+          "unfav_neg": {
+            "o": 0,
+            "e": 0.070588,
+            "n": 2,
+            "oe": 0.0,
+            "ci": [
+              0.0,
+              51.964714
+            ]
+          }
+        },
+        "stat": -0.145202,
+        "p_pois": 0.973428,
+        "swap_mean": 0.545041,
+        "swap_p": 0.618762,
+        "bysrc": {
+          "k693": {
+            "d": null,
+            "o": 1,
+            "min_e": 0.0
+          },
+          "tkl": {
+            "d": 0.41,
+            "o": 6,
+            "min_e": 0.07
+          },
+          "pdf": {
+            "d": null,
+            "o": 1,
+            "min_e": 0.0
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "四土年事件N=8<50；最小分格E=0.07<10；单臂合并E=(4.2,2.2)<20",
+        "bh_family_m": 2,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C5b",
+        "label": "燥湿土二分（冬金水旺：燥土优湿土交互）",
+        "kind": "c5_interaction",
+        "person_years": 9331,
+        "n_events_gate": 23,
+        "n_trig_py": 211,
+        "cover": 0.022613,
+        "o": 23,
+        "e": 21.915714,
+        "cells": {
+          "fav_pos": {
+            "o": 6,
+            "e": 6.034552,
+            "n": 57,
+            "oe": 0.994274,
+            "ci": [
+              0.363066,
+              2.164186
+            ]
+          },
+          "unfav_pos": {
+            "o": 9,
+            "e": 8.012059,
+            "n": 71,
+            "oe": 1.123307,
+            "ci": [
+              0.51258,
+              2.132528
+            ]
+          },
+          "fav_neg": {
+            "o": 4,
+            "e": 3.316442,
+            "n": 36,
+            "oe": 1.206112,
+            "ci": [
+              0.32448,
+              3.087912
+            ]
+          },
+          "unfav_neg": {
+            "o": 4,
+            "e": 4.552661,
+            "n": 47,
+            "oe": 0.878607,
+            "ci": [
+              0.236372,
+              2.249428
+            ]
+          }
+        },
+        "stat": -0.456537,
+        "p_pois": 0.612344,
+        "swap_mean": -0.427445,
+        "swap_p": 0.506986,
+        "bysrc": {
+          "k693": {
+            "d": -0.66,
+            "o": 10,
+            "min_e": 1.42
+          },
+          "tkl": {
+            "d": -0.64,
+            "o": 7,
+            "min_e": 1.06
+          },
+          "pdf": {
+            "d": 0.69,
+            "o": 6,
+            "min_e": 0.34
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "四土年事件N=23<50；最小分格E=3.32<10；单臂合并E=(9.4,12.6)<20",
+        "bh_family_m": 2,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C6a（探索性）",
+        "label": "丙午窄版主式（财官旺身弱+运干透印+岁纯比劫）",
+        "kind": "single",
+        "cohort_people": 344,
+        "cohort_events": 648,
+        "person_years": 5524,
+        "n_group_people": 85,
+        "n_events_gate": 165,
+        "n_trig_py": 5,
+        "cover": 0.000905,
+        "usual": 0.104276,
+        "seen": 0.2,
+        "o": 1,
+        "e": 0.521378,
+        "stat": 1.917996,
+        "ci": [
+          0.025068,
+          10.671452
+        ],
+        "p_pois": 0.812596,
+        "p_pois_gt": 0.406298,
+        "swap_mean": 1.623679,
+        "swap_p": 0.379242,
+        "bysrc": {
+          "k693": {
+            "o": 0,
+            "e": 0.11,
+            "n": 1,
+            "oe": 0.0
+          },
+          "tkl": {
+            "o": 1,
+            "e": 0.11,
+            "n": 1,
+            "oe": 9.43
+          },
+          "pdf": {
+            "o": 0,
+            "e": 0.3,
+            "n": 3,
+            "oe": 0.0
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "期望E=0.52<15",
+        "bh_family_m": 2,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C6b（探索性）",
+        "label": "丙午窄版子集（C6a+岁支六冲原局官支）",
+        "kind": "single",
+        "cohort_people": 344,
+        "cohort_events": 648,
+        "person_years": 5524,
+        "n_group_people": 85,
+        "n_events_gate": 165,
+        "n_trig_py": 0,
+        "cover": 0.0,
+        "usual": 0.0,
+        "seen": 0.0,
+        "o": 0,
+        "e": 0.0,
+        "stat": null,
+        "ci": [
+          null,
+          null
+        ],
+        "p_pois": 1.0,
+        "p_pois_gt": 1.0,
+        "swap_mean": null,
+        "swap_p": null,
+        "bysrc": {
+          "k693": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          },
+          "tkl": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          },
+          "pdf": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "期望E=0.00<15",
+        "bh_family_m": 2,
+        "q_swap": null,
+        "q_pois": null
+      }
+    ]
+  },
+  "full": {
+    "split": "full",
+    "n_usable": 2075,
+    "bh_family_m": 5,
+    "primary": [
+      {
+        "id": "C1",
+        "label": "身旺财弱×食伤生财/财得根 → 增收/创业",
+        "kind": "single",
+        "cohort_people": 736,
+        "cohort_events": 1518,
+        "person_years": 13925,
+        "n_group_people": 141,
+        "n_events_gate": 295,
+        "n_trig_py": 491,
+        "cover": 0.03526,
+        "usual": 0.117146,
+        "seen": 0.1222,
+        "o": 60,
+        "e": 57.518837,
+        "stat": 1.043137,
+        "ci": [
+          0.795974,
+          1.342752
+        ],
+        "p_pois": 0.778218,
+        "p_pois_gt": 0.389109,
+        "swap_mean": 0.983998,
+        "swap_p": 0.305389,
+        "bysrc": {
+          "k693": {
+            "o": 29,
+            "e": 27.43,
+            "n": 240,
+            "oe": 1.06
+          },
+          "tkl": {
+            "o": 17,
+            "e": 17.89,
+            "n": 147,
+            "oe": 0.95
+          },
+          "pdf": {
+            "o": 14,
+            "e": 12.2,
+            "n": 104,
+            "oe": 1.15
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 2,
+        "src_pass": true,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.558882,
+        "q_pois": 0.778218
+      },
+      {
+        "id": "C2",
+        "label": "身旺官弱×财生官/官得根 → 升职/职务变动",
+        "kind": "single",
+        "cohort_people": 822,
+        "cohort_events": 1359,
+        "person_years": 12413,
+        "n_group_people": 138,
+        "n_events_gate": 241,
+        "n_trig_py": 418,
+        "cover": 0.033674,
+        "usual": 0.11223,
+        "seen": 0.124402,
+        "o": 52,
+        "e": 46.912295,
+        "stat": 1.108451,
+        "ci": [
+          0.82778,
+          1.453623
+        ],
+        "p_pois": 0.494403,
+        "p_pois_gt": 0.247201,
+        "swap_mean": 1.079082,
+        "swap_p": 0.399202,
+        "bysrc": {
+          "k693": {
+            "o": 22,
+            "e": 18.15,
+            "n": 169,
+            "oe": 1.21
+          },
+          "tkl": {
+            "o": 19,
+            "e": 18.31,
+            "n": 165,
+            "oe": 1.04
+          },
+          "pdf": {
+            "o": 11,
+            "e": 10.45,
+            "n": 84,
+            "oe": 1.05
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 3,
+        "src_pass": true,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.558882,
+        "q_pois": 0.629566
+      },
+      {
+        "id": "C3",
+        "label": "原局同层损格×相神/通关救应 → 事业转折",
+        "kind": "single",
+        "cohort_people": 1127,
+        "cohort_events": 2014,
+        "person_years": 17356,
+        "n_group_people": 187,
+        "n_events_gate": 337,
+        "n_trig_py": 701,
+        "cover": 0.040389,
+        "usual": 0.119883,
+        "seen": 0.10699,
+        "o": 75,
+        "e": 84.038031,
+        "stat": 0.892453,
+        "ci": [
+          0.701941,
+          1.118717
+        ],
+        "p_pois": 0.352728,
+        "p_pois_gt": 0.851422,
+        "swap_mean": 0.965625,
+        "swap_p": 0.794411,
+        "bysrc": {
+          "k693": {
+            "o": 25,
+            "e": 38.6,
+            "n": 349,
+            "oe": 0.65
+          },
+          "tkl": {
+            "o": 37,
+            "e": 32.02,
+            "n": 259,
+            "oe": 1.16
+          },
+          "pdf": {
+            "o": 13,
+            "e": 13.42,
+            "n": 93,
+            "oe": 0.97
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.794411,
+        "q_pois": 0.629566
+      },
+      {
+        "id": "C4a",
+        "label": "盖头/截脚折扣（S1灾病内部：顺柱vs逆柱）",
+        "kind": "c4_contrast",
+        "cohort_people": 290,
+        "cohort_events": 382,
+        "person_years": 4541,
+        "n_events_gate": 101,
+        "n_trig_py": 1015,
+        "cover": 0.223519,
+        "o_pure": 63,
+        "e_pure": 49.021208,
+        "n_pure": 454,
+        "oe_pure": 1.285158,
+        "ci_pure": [
+          0.987495,
+          1.644309
+        ],
+        "o_clash": 38,
+        "e_clash": 37.458446,
+        "n_clash": 561,
+        "oe_clash": 1.014457,
+        "ci_clash": [
+          0.717795,
+          1.392469
+        ],
+        "usual": 0.085202,
+        "seen": 0.099507,
+        "o": 101,
+        "e": 86.479653,
+        "stat": 0.270701,
+        "rr": 1.266843,
+        "p_pois": 0.291679,
+        "swap_mean": 0.192475,
+        "swap_p": 0.347305,
+        "bysrc": {
+          "k693": {
+            "o_pure": 19,
+            "e_pure": 12.29,
+            "oe_pure": 1.55,
+            "o_clash": 7,
+            "e_clash": 9.88,
+            "oe_clash": 0.71,
+            "delta": 0.84,
+            "o": 26
+          },
+          "tkl": {
+            "o_pure": 7,
+            "e_pure": 6.56,
+            "oe_pure": 1.07,
+            "o_clash": 4,
+            "e_clash": 5.36,
+            "oe_clash": 0.75,
+            "delta": 0.32,
+            "o": 11
+          },
+          "pdf": {
+            "o_pure": 37,
+            "e_pure": 30.17,
+            "oe_pure": 1.23,
+            "o_clash": 27,
+            "e_clash": 22.22,
+            "oe_clash": 1.22,
+            "delta": 0.01,
+            "o": 64
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 3,
+        "src_pass": true,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.558882,
+        "q_pois": 0.629566
+      },
+      {
+        "id": "C4b",
+        "label": "盖头/截脚折扣（S2身强比劫内部：顺柱vs逆柱）",
+        "kind": "c4_contrast",
+        "cohort_people": 535,
+        "cohort_events": 822,
+        "person_years": 9865,
+        "n_events_gate": 142,
+        "n_trig_py": 1144,
+        "cover": 0.115966,
+        "o_pure": 82,
+        "e_pure": 55.423753,
+        "n_pure": 444,
+        "oe_pure": 1.47951,
+        "ci_pure": [
+          1.176655,
+          1.836491
+        ],
+        "o_clash": 60,
+        "e_clash": 46.097389,
+        "n_clash": 700,
+        "oe_clash": 1.301592,
+        "ci_clash": [
+          0.993191,
+          1.675443
+        ],
+        "usual": 0.088742,
+        "seen": 0.124126,
+        "o": 142,
+        "e": 101.521142,
+        "stat": 0.177918,
+        "rr": 1.136692,
+        "p_pois": 0.503653,
+        "swap_mean": 0.147249,
+        "swap_p": 0.447106,
+        "bysrc": {
+          "k693": {
+            "o_pure": 31,
+            "e_pure": 18.43,
+            "oe_pure": 1.68,
+            "o_clash": 13,
+            "e_clash": 15.64,
+            "oe_clash": 0.83,
+            "delta": 0.85,
+            "o": 44
+          },
+          "tkl": {
+            "o_pure": 33,
+            "e_pure": 21.15,
+            "oe_pure": 1.56,
+            "o_clash": 28,
+            "e_clash": 17.5,
+            "oe_clash": 1.6,
+            "delta": -0.04,
+            "o": 61
+          },
+          "pdf": {
+            "o_pure": 18,
+            "e_pure": 15.85,
+            "oe_pure": 1.14,
+            "o_clash": 19,
+            "e_clash": 12.96,
+            "oe_clash": 1.47,
+            "delta": -0.33,
+            "o": 37
+          }
+        },
+        "src_eligible": 3,
+        "src_same_dir": 1,
+        "src_pass": false,
+        "meets_gate": true,
+        "gate_reason": "",
+        "bh_family_m": 5,
+        "q_swap": 0.558882,
+        "q_pois": 0.629566
+      },
+      {
+        "id": "C5a",
+        "label": "燥湿土二分（夏木火旺：湿土优燥土交互）",
+        "kind": "c5_interaction",
+        "person_years": 30731,
+        "n_events_gate": 43,
+        "n_trig_py": 354,
+        "cover": 0.011519,
+        "o": 43,
+        "e": 34.194,
+        "cells": {
+          "fav_pos": {
+            "o": 17,
+            "e": 14.414222,
+            "n": 130,
+            "oe": 1.179391,
+            "ci": [
+              0.686639,
+              1.888434
+            ]
+          },
+          "unfav_pos": {
+            "o": 12,
+            "e": 9.002714,
+            "n": 100,
+            "oe": 1.332931,
+            "ci": [
+              0.687951,
+              2.328524
+            ]
+          },
+          "fav_neg": {
+            "o": 9,
+            "e": 6.93126,
+            "n": 71,
+            "oe": 1.298465,
+            "ci": [
+              0.592507,
+              2.465056
+            ]
+          },
+          "unfav_neg": {
+            "o": 5,
+            "e": 3.845805,
+            "n": 53,
+            "oe": 1.300118,
+            "ci": [
+              0.418979,
+              3.034034
+            ]
+          }
+        },
+        "stat": -0.151888,
+        "p_pois": 0.842555,
+        "swap_mean": -0.319318,
+        "swap_p": 0.383234,
+        "bysrc": {
+          "k693": {
+            "d": 1.04,
+            "o": 12,
+            "min_e": 1.52
+          },
+          "tkl": {
+            "d": -0.43,
+            "o": 22,
+            "min_e": 1.53
+          },
+          "pdf": {
+            "d": -1.58,
+            "o": 9,
+            "min_e": 0.8
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "四土年事件N=43<50；最小分格E=3.85<10；单臂合并E=(21.3,12.8)<20",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C5b",
+        "label": "燥湿土二分（冬金水旺：燥土优湿土交互）",
+        "kind": "c5_interaction",
+        "person_years": 30731,
+        "n_events_gate": 57,
+        "n_trig_py": 579,
+        "cover": 0.018841,
+        "o": 57,
+        "e": 59.379511,
+        "cells": {
+          "fav_pos": {
+            "o": 18,
+            "e": 15.18774,
+            "n": 143,
+            "oe": 1.185166,
+            "ci": [
+              0.702039,
+              1.873185
+            ]
+          },
+          "unfav_pos": {
+            "o": 16,
+            "e": 20.930784,
+            "n": 186,
+            "oe": 0.764424,
+            "ci": [
+              0.436649,
+              1.241455
+            ]
+          },
+          "fav_neg": {
+            "o": 7,
+            "e": 8.533659,
+            "n": 107,
+            "oe": 0.820281,
+            "ci": [
+              0.328626,
+              1.690179
+            ]
+          },
+          "unfav_neg": {
+            "o": 16,
+            "e": 14.727328,
+            "n": 143,
+            "oe": 1.086416,
+            "ci": [
+              0.620575,
+              1.764382
+            ]
+          }
+        },
+        "stat": 0.686877,
+        "p_pois": 0.208834,
+        "swap_mean": 0.285403,
+        "swap_p": 0.223553,
+        "bysrc": {
+          "k693": {
+            "d": 0.27,
+            "o": 19,
+            "min_e": 3.48
+          },
+          "tkl": {
+            "d": 1.27,
+            "o": 25,
+            "min_e": 3.47
+          },
+          "pdf": {
+            "d": -0.06,
+            "o": 13,
+            "min_e": 1.58
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "最小分格E=8.53<10",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C6a（探索性）",
+        "label": "丙午窄版主式（财官旺身弱+运干透印+岁纯比劫）",
+        "kind": "single",
+        "cohort_people": 1148,
+        "cohort_events": 2088,
+        "person_years": 18514,
+        "n_group_people": 320,
+        "n_events_gate": 594,
+        "n_trig_py": 14,
+        "cover": 0.000756,
+        "usual": 0.114896,
+        "seen": 0.142857,
+        "o": 2,
+        "e": 1.608547,
+        "stat": 1.243358,
+        "ci": [
+          0.139637,
+          4.489133
+        ],
+        "p_pois": 0.955651,
+        "p_pois_gt": 0.477826,
+        "swap_mean": 1.097747,
+        "swap_p": 0.39521,
+        "bysrc": {
+          "k693": {
+            "o": 0,
+            "e": 0.7,
+            "n": 5,
+            "oe": 0.0
+          },
+          "tkl": {
+            "o": 1,
+            "e": 0.3,
+            "n": 3,
+            "oe": 3.32
+          },
+          "pdf": {
+            "o": 1,
+            "e": 0.61,
+            "n": 6,
+            "oe": 1.65
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "期望E=1.61<15",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      },
+      {
+        "id": "C6b（探索性）",
+        "label": "丙午窄版子集（C6a+岁支六冲原局官支）",
+        "kind": "single",
+        "cohort_people": 1148,
+        "cohort_events": 2088,
+        "person_years": 18514,
+        "n_group_people": 320,
+        "n_events_gate": 594,
+        "n_trig_py": 0,
+        "cover": 0.0,
+        "usual": 0.0,
+        "seen": 0.0,
+        "o": 0,
+        "e": 0.0,
+        "stat": null,
+        "ci": [
+          null,
+          null
+        ],
+        "p_pois": 1.0,
+        "p_pois_gt": 1.0,
+        "swap_mean": null,
+        "swap_p": null,
+        "bysrc": {
+          "k693": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          },
+          "tkl": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          },
+          "pdf": {
+            "o": 0,
+            "e": 0.0,
+            "n": 0,
+            "oe": null
+          }
+        },
+        "src_eligible": 0,
+        "src_same_dir": 0,
+        "src_pass": false,
+        "meets_gate": false,
+        "gate_reason": "期望E=0.00<15",
+        "bh_family_m": 5,
+        "q_swap": null,
+        "q_pois": null
+      }
+    ]
+  },
+  "judgments": [
+    {
+      "id": "C1",
+      "verdict": "未过",
+      "holdout_eligible": false,
+      "reason": "发现集未达过线或线索条件"
+    },
+    {
+      "id": "C2",
+      "verdict": "未过",
+      "holdout_eligible": false,
+      "reason": "发现集未达过线或线索条件"
+    },
+    {
+      "id": "C3",
+      "verdict": "未过",
+      "holdout_eligible": false,
+      "reason": "发现集未达过线或线索条件"
+    },
+    {
+      "id": "C4a",
+      "verdict": "未过",
+      "holdout_eligible": false,
+      "reason": "发现集未达过线或线索条件"
+    },
+    {
+      "id": "C4b",
+      "verdict": "未过",
+      "holdout_eligible": false,
+      "reason": "发现集未达过线或线索条件"
+    },
+    {
+      "id": "C5a",
+      "verdict": "降级",
+      "holdout_eligible": false,
+      "reason": "发现集样本不足（四土年事件N=35<50；最小分格E=3.76<10；单臂合并E=(17.4,10.6)<20），不入主BH"
+    },
+    {
+      "id": "C5b",
+      "verdict": "降级",
+      "holdout_eligible": false,
+      "reason": "发现集样本不足（四土年事件N=34<50；最小分格E=5.69<10；单臂合并E=(15.0,23.4)<20），不入主BH"
+    },
+    {
+      "id": "C6a（探索性）",
+      "verdict": "降级",
+      "holdout_eligible": false,
+      "reason": "发现集样本不足（期望E=1.11<15），不入主BH"
+    },
+    {
+      "id": "C6b（探索性）",
+      "verdict": "降级",
+      "holdout_eligible": false,
+      "reason": "发现集样本不足（期望E=0.00<15），不入主BH"
+    }
+  ],
+  "descriptive": {
+    "c3_sub": {
+      "discovery": {
+        "病A_伤官见官无救": {
+          "cohort_people": 785,
+          "n_group_people": 23,
+          "n_group_events": 43,
+          "n_py": 102,
+          "o": 15,
+          "e": 11.676323,
+          "oe": 1.284651,
+          "ci": [
+            0.718477,
+            2.118974
+          ],
+          "p_pois": 0.399021,
+          "bysrc": {
+            "k693": {
+              "o": 8,
+              "e": 6.4,
+              "oe": 1.25
+            },
+            "tkl": {
+              "o": 5,
+              "e": 3.45,
+              "oe": 1.45
+            },
+            "pdf": {
+              "o": 2,
+              "e": 1.82,
+              "oe": 1.1
+            }
+          }
+        },
+        "病B_官杀混杂无合去": {
+          "cohort_people": 785,
+          "n_group_people": 35,
+          "n_group_events": 62,
+          "n_py": 92,
+          "o": 7,
+          "e": 10.670425,
+          "oe": 0.656019,
+          "ci": [
+            0.262818,
+            1.351719
+          ],
+          "p_pois": 0.331555,
+          "bysrc": {
+            "k693": {
+              "o": 3,
+              "e": 5.81,
+              "oe": 0.52
+            },
+            "tkl": {
+              "o": 3,
+              "e": 4.21,
+              "oe": 0.71
+            },
+            "pdf": {
+              "o": 1,
+              "e": 0.65,
+              "oe": 1.54
+            }
+          }
+        },
+        "病C_比劫夺财无救": {
+          "cohort_people": 785,
+          "n_group_people": 65,
+          "n_group_events": 111,
+          "n_py": 266,
+          "o": 25,
+          "e": 31.719569,
+          "oe": 0.788157,
+          "ci": [
+            0.50991,
+            1.16353
+          ],
+          "p_pois": 0.265738,
+          "bysrc": {
+            "k693": {
+              "o": 7,
+              "e": 12.12,
+              "oe": 0.58
+            },
+            "tkl": {
+              "o": 13,
+              "e": 12.6,
+              "oe": 1.03
+            },
+            "pdf": {
+              "o": 5,
+              "e": 7.0,
+              "oe": 0.71
+            }
+          }
+        }
+      },
+      "full": {
+        "病A_伤官见官无救": {
+          "cohort_people": 1127,
+          "n_group_people": 40,
+          "n_group_events": 76,
+          "n_py": 173,
+          "o": 23,
+          "e": 20.761924,
+          "oe": 1.107797,
+          "ci": [
+            0.702018,
+            1.662324
+          ],
+          "p_pois": 0.679918,
+          "bysrc": {
+            "k693": {
+              "o": 9,
+              "e": 9.09,
+              "oe": 0.99
+            },
+            "tkl": {
+              "o": 11,
+              "e": 8.44,
+              "oe": 1.3
+            },
+            "pdf": {
+              "o": 3,
+              "e": 3.23,
+              "oe": 0.93
+            }
+          }
+        },
+        "病B_官杀混杂无合去": {
+          "cohort_people": 1127,
+          "n_group_people": 51,
+          "n_group_events": 96,
+          "n_py": 127,
+          "o": 13,
+          "e": 15.551452,
+          "oe": 0.835935,
+          "ci": [
+            0.444663,
+            1.429571
+          ],
+          "p_pois": 0.62506,
+          "bysrc": {
+            "k693": {
+              "o": 6,
+              "e": 8.26,
+              "oe": 0.73
+            },
+            "tkl": {
+              "o": 6,
+              "e": 6.45,
+              "oe": 0.93
+            },
+            "pdf": {
+              "o": 1,
+              "e": 0.85,
+              "oe": 1.18
+            }
+          }
+        },
+        "病C_比劫夺财无救": {
+          "cohort_people": 1127,
+          "n_group_people": 100,
+          "n_group_events": 175,
+          "n_py": 401,
+          "o": 39,
+          "e": 47.724655,
+          "oe": 0.817188,
+          "ci": [
+            0.581027,
+            1.117159
+          ],
+          "p_pois": 0.229167,
+          "bysrc": {
+            "k693": {
+              "o": 10,
+              "e": 21.26,
+              "oe": 0.47
+            },
+            "tkl": {
+              "o": 20,
+              "e": 17.13,
+              "oe": 1.17
+            },
+            "pdf": {
+              "o": 9,
+              "e": 9.33,
+              "oe": 0.96
+            }
+          }
+        }
+      }
+    },
+    "c4_5modes": {
+      "discovery": {
+        "S1": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 9,
+              "e": 7.12,
+              "n": 81,
+              "oe": 1.26
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 24,
+              "e": 19.99,
+              "n": 171,
+              "oe": 1.2
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 12,
+              "e": 5.68,
+              "n": 54,
+              "oe": 2.11
+            },
+            "GAITOU": {
+              "o": 22,
+              "e": 22.22,
+              "n": 282,
+              "oe": 0.99
+            },
+            "JIEJIAO": {
+              "o": 2,
+              "e": 3.24,
+              "n": 93,
+              "oe": 0.62
+            }
+          },
+          "pure": {
+            "o": 45,
+            "e": 32.8,
+            "n": 306,
+            "oe": 1.37,
+            "ci": [
+              1.000668,
+              1.835935
+            ]
+          },
+          "clash": {
+            "o": 24,
+            "e": 25.47,
+            "n": 375,
+            "oe": 0.94,
+            "ci": [
+              0.603663,
+              1.402361
+            ]
+          },
+          "delta": 0.43,
+          "p_binom2": 0.167775
+        },
+        "S2": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 11,
+              "e": 4.28,
+              "n": 64,
+              "oe": 2.57
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 35,
+              "e": 24.82,
+              "n": 182,
+              "oe": 1.41
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 14,
+              "e": 9.18,
+              "n": 68,
+              "oe": 1.52
+            },
+            "GAITOU": {
+              "o": 42,
+              "e": 31.84,
+              "n": 368,
+              "oe": 1.32
+            },
+            "JIEJIAO": {
+              "o": 3,
+              "e": 1.81,
+              "n": 131,
+              "oe": 1.66
+            }
+          },
+          "pure": {
+            "o": 60,
+            "e": 38.29,
+            "n": 314,
+            "oe": 1.57,
+            "ci": [
+              1.195762,
+              2.017165
+            ]
+          },
+          "clash": {
+            "o": 45,
+            "e": 33.65,
+            "n": 499,
+            "oe": 1.34,
+            "ci": [
+              0.975412,
+              1.789596
+            ]
+          },
+          "delta": 0.23,
+          "p_binom2": 0.480611
+        },
+        "R2": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 5,
+              "e": 7.91,
+              "n": 81,
+              "oe": 0.63
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 53,
+              "e": 42.58,
+              "n": 382,
+              "oe": 1.24
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 19,
+              "e": 13.16,
+              "n": 108,
+              "oe": 1.44
+            },
+            "GAITOU": {
+              "o": 67,
+              "e": 61.1,
+              "n": 670,
+              "oe": 1.1
+            },
+            "JIEJIAO": {
+              "o": 10,
+              "e": 7.13,
+              "n": 192,
+              "oe": 1.4
+            }
+          },
+          "pure": {
+            "o": 77,
+            "e": 63.66,
+            "n": 571,
+            "oe": 1.21,
+            "ci": [
+              0.954562,
+              1.511823
+            ]
+          },
+          "clash": {
+            "o": 77,
+            "e": 68.23,
+            "n": 862,
+            "oe": 1.13,
+            "ci": [
+              0.890602,
+              1.410525
+            ]
+          },
+          "delta": 0.081,
+          "p_binom2": 0.726009
+        },
+        "R4": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 5,
+              "e": 8.28,
+              "n": 96,
+              "oe": 0.6
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 51,
+              "e": 40.76,
+              "n": 378,
+              "oe": 1.25
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 21,
+              "e": 13.69,
+              "n": 109,
+              "oe": 1.53
+            },
+            "GAITOU": {
+              "o": 75,
+              "e": 72.68,
+              "n": 819,
+              "oe": 1.03
+            },
+            "JIEJIAO": {
+              "o": 14,
+              "e": 6.91,
+              "n": 231,
+              "oe": 2.03
+            }
+          },
+          "pure": {
+            "o": 77,
+            "e": 62.72,
+            "n": 583,
+            "oe": 1.23,
+            "ci": [
+              0.968845,
+              1.534444
+            ]
+          },
+          "clash": {
+            "o": 89,
+            "e": 79.59,
+            "n": 1050,
+            "oe": 1.12,
+            "ci": [
+              0.898009,
+              1.37611
+            ]
+          },
+          "delta": 0.109,
+          "p_binom2": 0.600169
+        }
+      },
+      "full": {
+        "S1": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 13,
+              "e": 10.78,
+              "n": 121,
+              "oe": 1.21
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 37,
+              "e": 29.9,
+              "n": 258,
+              "oe": 1.24
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 13,
+              "e": 8.34,
+              "n": 75,
+              "oe": 1.56
+            },
+            "GAITOU": {
+              "o": 34,
+              "e": 33.07,
+              "n": 420,
+              "oe": 1.03
+            },
+            "JIEJIAO": {
+              "o": 4,
+              "e": 4.39,
+              "n": 141,
+              "oe": 0.91
+            }
+          },
+          "pure": {
+            "o": 63,
+            "e": 49.02,
+            "n": 454,
+            "oe": 1.29,
+            "ci": [
+              0.987495,
+              1.644309
+            ]
+          },
+          "clash": {
+            "o": 38,
+            "e": 37.46,
+            "n": 561,
+            "oe": 1.01,
+            "ci": [
+              0.717795,
+              1.392469
+            ]
+          },
+          "delta": 0.271,
+          "p_binom2": 0.291679
+        },
+        "S2": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 13,
+              "e": 5.8,
+              "n": 84,
+              "oe": 2.24
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 48,
+              "e": 37.37,
+              "n": 268,
+              "oe": 1.28
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 21,
+              "e": 12.25,
+              "n": 92,
+              "oe": 1.71
+            },
+            "GAITOU": {
+              "o": 57,
+              "e": 43.46,
+              "n": 520,
+              "oe": 1.31
+            },
+            "JIEJIAO": {
+              "o": 3,
+              "e": 2.64,
+              "n": 180,
+              "oe": 1.14
+            }
+          },
+          "pure": {
+            "o": 82,
+            "e": 55.42,
+            "n": 444,
+            "oe": 1.48,
+            "ci": [
+              1.176655,
+              1.836491
+            ]
+          },
+          "clash": {
+            "o": 60,
+            "e": 46.1,
+            "n": 700,
+            "oe": 1.3,
+            "ci": [
+              0.993191,
+              1.675443
+            ]
+          },
+          "delta": 0.178,
+          "p_binom2": 0.503653
+        },
+        "R2": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 8,
+              "e": 10.97,
+              "n": 111,
+              "oe": 0.73
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 76,
+              "e": 62.8,
+              "n": 554,
+              "oe": 1.21
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 27,
+              "e": 18.17,
+              "n": 156,
+              "oe": 1.49
+            },
+            "GAITOU": {
+              "o": 101,
+              "e": 92.49,
+              "n": 957,
+              "oe": 1.09
+            },
+            "JIEJIAO": {
+              "o": 13,
+              "e": 10.04,
+              "n": 287,
+              "oe": 1.29
+            }
+          },
+          "pure": {
+            "o": 111,
+            "e": 91.94,
+            "n": 821,
+            "oe": 1.21,
+            "ci": [
+              0.993194,
+              1.453977
+            ]
+          },
+          "clash": {
+            "o": 114,
+            "e": 102.53,
+            "n": 1244,
+            "oe": 1.11,
+            "ci": [
+              0.917175,
+              1.335769
+            ]
+          },
+          "delta": 0.095,
+          "p_binom2": 0.581215
+        },
+        "R4": {
+          "modes": {
+            "PURE_SYNC": {
+              "o": 8,
+              "e": 11.96,
+              "n": 139,
+              "oe": 0.67
+            },
+            "GAN_SHENG_ZHI": {
+              "o": 80,
+              "e": 62.04,
+              "n": 570,
+              "oe": 1.29
+            },
+            "ZHI_SHENG_GAN": {
+              "o": 28,
+              "e": 19.0,
+              "n": 168,
+              "oe": 1.47
+            },
+            "GAITOU": {
+              "o": 116,
+              "e": 113.9,
+              "n": 1222,
+              "oe": 1.02
+            },
+            "JIEJIAO": {
+              "o": 17,
+              "e": 11.94,
+              "n": 367,
+              "oe": 1.42
+            }
+          },
+          "pure": {
+            "o": 116,
+            "e": 93.0,
+            "n": 877,
+            "oe": 1.25,
+            "ci": [
+              1.030608,
+              1.495979
+            ]
+          },
+          "clash": {
+            "o": 133,
+            "e": 125.84,
+            "n": 1589,
+            "oe": 1.06,
+            "ci": [
+              0.884929,
+              1.252592
+            ]
+          },
+          "delta": 0.19,
+          "p_binom2": 0.215252
+        }
+      }
+    },
+    "c6_sub": {
+      "discovery": {
+        "C6a_job_start_18_35": {
+          "cohort_people": 462,
+          "n_group_people": 133,
+          "n_group_events": 153,
+          "n_py": 6,
+          "o": 0,
+          "e": 0.50744,
+          "oe": 0.0,
+          "ci": [
+            0.0,
+            7.228632
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.32,
+              "oe": 0.0
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.04,
+              "oe": 0.0
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.14,
+              "oe": 0.0
+            }
+          }
+        },
+        "C6a_promo_22_50": {
+          "cohort_people": 230,
+          "n_group_people": 71,
+          "n_group_events": 110,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6a_exam_success_16_35": {
+          "cohort_people": 454,
+          "n_group_people": 131,
+          "n_group_events": 196,
+          "n_py": 5,
+          "o": 1,
+          "e": 0.436367,
+          "oe": 2.291651,
+          "ci": [
+            0.029952,
+            12.750418
+          ],
+          "p_pois": 0.707239,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.12,
+              "oe": 0.0
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.15,
+              "oe": 0.0
+            },
+            "pdf": {
+              "o": 1,
+              "e": 0.16,
+              "oe": 6.12
+            }
+          }
+        },
+        "C6a_gov_combined_18_45": {
+          "cohort_people": 283,
+          "n_group_people": 88,
+          "n_group_events": 189,
+          "n_py": 4,
+          "o": 1,
+          "e": 0.703253,
+          "oe": 1.421963,
+          "ci": [
+            0.018585,
+            7.911596
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.52,
+              "oe": 0.0
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 1,
+              "e": 0.18,
+              "oe": 5.56
+            }
+          }
+        },
+        "C6b_job_start_18_35": {
+          "cohort_people": 462,
+          "n_group_people": 133,
+          "n_group_events": 153,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6b_promo_22_50": {
+          "cohort_people": 230,
+          "n_group_people": 71,
+          "n_group_events": 110,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6b_exam_success_16_35": {
+          "cohort_people": 454,
+          "n_group_people": 131,
+          "n_group_events": 196,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6b_gov_combined_18_45": {
+          "cohort_people": 283,
+          "n_group_people": 88,
+          "n_group_events": 189,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        }
+      },
+      "full": {
+        "C6a_job_start_18_35": {
+          "cohort_people": 655,
+          "n_group_people": 178,
+          "n_group_events": 211,
+          "n_py": 8,
+          "o": 0,
+          "e": 0.73372,
+          "oe": 0.0,
+          "ci": [
+            0.0,
+            4.999316
+          ],
+          "p_pois": 0.960239,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.46,
+              "oe": 0.0
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.03,
+              "oe": 0.0
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.24,
+              "oe": 0.0
+            }
+          }
+        },
+        "C6a_promo_22_50": {
+          "cohort_people": 326,
+          "n_group_people": 94,
+          "n_group_events": 156,
+          "n_py": 1,
+          "o": 1,
+          "e": 0.11828,
+          "oe": 8.454545,
+          "ci": [
+            0.110502,
+            47.039876
+          ],
+          "p_pois": 0.223105,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 1,
+              "e": 0.12,
+              "oe": 8.45
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6a_exam_success_16_35": {
+          "cohort_people": 661,
+          "n_group_people": 179,
+          "n_group_events": 262,
+          "n_py": 7,
+          "o": 1,
+          "e": 0.605819,
+          "oe": 1.650659,
+          "ci": [
+            0.021574,
+            9.184032
+          ],
+          "p_pois": 0.908745,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.11,
+              "oe": 0.0
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.13,
+              "oe": 0.0
+            },
+            "pdf": {
+              "o": 1,
+              "e": 0.36,
+              "oe": 2.75
+            }
+          }
+        },
+        "C6a_gov_combined_18_45": {
+          "cohort_people": 393,
+          "n_group_people": 120,
+          "n_group_events": 265,
+          "n_py": 7,
+          "o": 2,
+          "e": 0.930096,
+          "oe": 2.150315,
+          "ci": [
+            0.241495,
+            7.763693
+          ],
+          "p_pois": 0.477093,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.53,
+              "oe": 0.0
+            },
+            "tkl": {
+              "o": 1,
+              "e": 0.14,
+              "oe": 7.15
+            },
+            "pdf": {
+              "o": 1,
+              "e": 0.26,
+              "oe": 3.9
+            }
+          }
+        },
+        "C6b_job_start_18_35": {
+          "cohort_people": 655,
+          "n_group_people": 178,
+          "n_group_events": 211,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6b_promo_22_50": {
+          "cohort_people": 326,
+          "n_group_people": 94,
+          "n_group_events": 156,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6b_exam_success_16_35": {
+          "cohort_people": 661,
+          "n_group_people": 179,
+          "n_group_events": 262,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        },
+        "C6b_gov_combined_18_45": {
+          "cohort_people": 393,
+          "n_group_people": 120,
+          "n_group_events": 265,
+          "n_py": 0,
+          "o": 0,
+          "e": 0.0,
+          "oe": null,
+          "ci": [
+            null,
+            null
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "tkl": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            },
+            "pdf": {
+              "o": 0,
+              "e": 0.0,
+              "oe": null
+            }
+          }
+        }
+      }
+    },
+    "c1_c2_sub": {
+      "discovery": {
+        "C1_wealth_gain_18_50": {
+          "cohort_people": 358,
+          "n_group_people": 74,
+          "n_group_events": 128,
+          "n_py": 256,
+          "o": 32,
+          "e": 26.996606,
+          "oe": 1.185334,
+          "ci": [
+            0.810622,
+            1.673403
+          ],
+          "p_pois": 0.381285,
+          "bysrc": {
+            "k693": {
+              "o": 14,
+              "e": 13.0,
+              "oe": 1.08
+            },
+            "tkl": {
+              "o": 8,
+              "e": 7.42,
+              "oe": 1.08
+            },
+            "pdf": {
+              "o": 10,
+              "e": 6.57,
+              "oe": 1.52
+            }
+          }
+        },
+        "C1_startup_18_50": {
+          "cohort_people": 323,
+          "n_group_people": 68,
+          "n_group_events": 97,
+          "n_py": 231,
+          "o": 20,
+          "e": 18.665386,
+          "oe": 1.071502,
+          "ci": [
+            0.654222,
+            1.65494
+          ],
+          "p_pois": 0.817864,
+          "bysrc": {
+            "k693": {
+              "o": 12,
+              "e": 10.93,
+              "oe": 1.1
+            },
+            "tkl": {
+              "o": 6,
+              "e": 6.02,
+              "oe": 1.0
+            },
+            "pdf": {
+              "o": 2,
+              "e": 1.71,
+              "oe": 1.17
+            }
+          }
+        },
+        "C2_promo_22_50": {
+          "cohort_people": 230,
+          "n_group_people": 35,
+          "n_group_events": 55,
+          "n_py": 115,
+          "o": 12,
+          "e": 10.950094,
+          "oe": 1.095881,
+          "ci": [
+            0.565605,
+            1.914416
+          ],
+          "p_pois": 0.829552,
+          "bysrc": {
+            "k693": {
+              "o": 8,
+              "e": 5.9,
+              "oe": 1.36
+            },
+            "tkl": {
+              "o": 2,
+              "e": 3.17,
+              "oe": 0.63
+            },
+            "pdf": {
+              "o": 2,
+              "e": 1.88,
+              "oe": 1.06
+            }
+          }
+        },
+        "C2_transfer_22_50": {
+          "cohort_people": 463,
+          "n_group_people": 74,
+          "n_group_events": 104,
+          "n_py": 220,
+          "o": 21,
+          "e": 20.182663,
+          "oe": 1.040497,
+          "ci": [
+            0.643834,
+            1.590596
+          ],
+          "p_pois": 0.91426,
+          "bysrc": {
+            "k693": {
+              "o": 9,
+              "e": 7.71,
+              "oe": 1.17
+            },
+            "tkl": {
+              "o": 8,
+              "e": 7.03,
+              "oe": 1.14
+            },
+            "pdf": {
+              "o": 4,
+              "e": 5.44,
+              "oe": 0.74
+            }
+          }
+        }
+      },
+      "full": {
+        "C1_wealth_gain_18_50": {
+          "cohort_people": 514,
+          "n_group_people": 98,
+          "n_group_events": 170,
+          "n_py": 323,
+          "o": 39,
+          "e": 34.112977,
+          "oe": 1.14326,
+          "ci": [
+            0.812866,
+            1.562925
+          ],
+          "p_pois": 0.444945,
+          "bysrc": {
+            "k693": {
+              "o": 18,
+              "e": 15.13,
+              "oe": 1.19
+            },
+            "tkl": {
+              "o": 11,
+              "e": 10.11,
+              "oe": 1.09
+            },
+            "pdf": {
+              "o": 10,
+              "e": 8.88,
+              "oe": 1.13
+            }
+          }
+        },
+        "C1_startup_18_50": {
+          "cohort_people": 486,
+          "n_group_people": 97,
+          "n_group_events": 139,
+          "n_py": 332,
+          "o": 25,
+          "e": 25.119406,
+          "oe": 0.995246,
+          "ci": [
+            0.64389,
+            1.46925
+          ],
+          "p_pois": 1.0,
+          "bysrc": {
+            "k693": {
+              "o": 13,
+              "e": 14.17,
+              "oe": 0.92
+            },
+            "tkl": {
+              "o": 8,
+              "e": 8.64,
+              "oe": 0.93
+            },
+            "pdf": {
+              "o": 4,
+              "e": 2.31,
+              "oe": 1.73
+            }
+          }
+        },
+        "C2_promo_22_50": {
+          "cohort_people": 326,
+          "n_group_people": 51,
+          "n_group_events": 79,
+          "n_py": 174,
+          "o": 19,
+          "e": 16.724524,
+          "oe": 1.136056,
+          "ci": [
+            0.683659,
+            1.774194
+          ],
+          "p_pois": 0.640425,
+          "bysrc": {
+            "k693": {
+              "o": 10,
+              "e": 7.36,
+              "oe": 1.36
+            },
+            "tkl": {
+              "o": 7,
+              "e": 6.5,
+              "oe": 1.08
+            },
+            "pdf": {
+              "o": 2,
+              "e": 2.86,
+              "oe": 0.7
+            }
+          }
+        },
+        "C2_transfer_22_50": {
+          "cohort_people": 636,
+          "n_group_people": 109,
+          "n_group_events": 165,
+          "n_py": 330,
+          "o": 33,
+          "e": 31.423136,
+          "oe": 1.050182,
+          "ci": [
+            0.722774,
+            1.474901
+          ],
+          "p_pois": 0.825331,
+          "bysrc": {
+            "k693": {
+              "o": 12,
+              "e": 11.46,
+              "oe": 1.05
+            },
+            "tkl": {
+              "o": 12,
+              "e": 11.56,
+              "oe": 1.04
+            },
+            "pdf": {
+              "o": 9,
+              "e": 8.41,
+              "oe": 1.07
+            }
+          }
+        }
+      }
+    }
+  }
+}

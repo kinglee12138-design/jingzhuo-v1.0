@@ -131,6 +131,14 @@
 
 ![子平八字实证真秘籍与伪口诀](docs/charts/04_bazi_verified_rules_vs_myths.png)
 
+### 公开脱敏研究包（[`research/`](research/README.md)）
+
+为了方便社区公开复核统计方法、预注册过程与形式化规则检验，本仓库自 2026-12-28 起同步公开脱敏研究包 [`research/`](research/README.md)（**不含任何原始命例文本、他人隐私生辰、原书 OCR 或大赛题库**，同样仅限个人兴趣与非商业研究、禁止商用、不得侵权）：
+
+- **大样本预注册检验**：深度挖掘 C1–C6（5 项主检验 0 过线、4 项样本不足降级，[`deep_mining_C1_C6/`](research/deep_mining_C1_C6/)）、入职/升职/考上 R1–R7（0/21 过硬线，[`jobentry_R1_R7/`](research/jobentry_R1_R7/)）、外部公开实证复核 A1–A9（0/9 过线，[`a7plus1_study/`](research/a7plus1_study/)）及早期多轮挖掘报告（[`mining_reports/`](research/mining_reports/)）。
+- **吕氏封存考场唯一一次开封**：18 项预注册主检验中仅 2 项同源重洗复核过筛（`S2`/`K9`）、7 项未过、9 项因样本不足降级，`L-16` 实测 `0.684` 全线落空（[`lvshi_seal_and_confirm/`](research/lvshi_seal_and_confirm/)）。
+- **公版古籍笔记与 V3 形式化原型**：公版古籍研习笔记（[`classics_study_notes/`](research/classics_study_notes/)）及可独立复现的 V3 规则检查原型（《穷通宝鉴》120 格 6 错 5 偏提案、紫微 259,200 组穷举与戊癸合相神消融，[`v3_lean_core/`](research/v3_lean_core/)）。
+
 ---
 
 ## 四、快速开始
@@ -191,6 +199,7 @@ jingzhuo-v1.0/
 ├── tests/                      # 162 项自动化回归与不变性单元测试（161 必过 + 1 可选）
 ├── benchmarks/                 # V1.0 未学题时期六届封存预测 JSON、SHA256SUMS.txt、历史汇总与评分脚本
 ├── docs/charts/                # 精琢 V1.0 四张 2x Retina 高清发布图（PNG + SVG）
+├── research/                   # 公开脱敏研究包（预注册统计汇总、吕氏一次开封报告、古籍笔记与 V3 形式化原型；不含原始命例与隐私生辰）
 ├── LICENSE                     # PolyForm Noncommercial License 1.0.0 全文（代码，严禁商用）
 ├── LICENSE-CONTENT.md          # CC BY-NC 4.0 中文说明 + 英文原文指引（文档/规则/参数/图表）
 ├── NOTICE.md                   # 侵权边界与免责声明（再分发必须保留）
