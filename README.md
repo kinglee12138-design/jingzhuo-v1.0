@@ -32,8 +32,8 @@
 
 | 平台 | 一键下载 | 大小 | SHA-256 | 首次打开提示 |
 | --- | --- | --- | --- | --- |
-| **macOS**（Apple Silicon，macOS 13.0+） | [精琢V1.2.5-Mac.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.2.5/%E7%B2%BE%E7%90%A2V1.2.5-Mac.zip) | 20.9 MB | `ce1b5536...a7dd4fb2` | 解压双击 `精琢 V1.0.app`；若被拦截点「完成」→ 系统设置 → 隐私与安全性 →「仍要打开」 |
-| **Windows 10 / 11**（x64 便携版） | [精琢V1.2.5-Windows-x64.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.2.5/%E7%B2%BE%E7%90%A2V1.2.5-Windows-x64.zip) | 15.1 MB | `77c05619...326290b1` | **务必右键「全部解压缩」**再双击 `精琢V1.0.exe`；若弹 SmartScreen 点「更多信息 → 仍要运行」 |
+| **macOS**（Apple Silicon，macOS 13.0+） | [V1.2.5-Mac.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.2.5/V1.2.5-Mac.zip) | 20.9 MB | `ce1b5536...a7dd4fb2` | 解压双击 `精琢 V1.0.app`；若被拦截点「完成」→ 系统设置 → 隐私与安全性 →「仍要打开」 |
+| **Windows 10 / 11**（x64 便携版） | [V1.2.5-Windows-x64.zip](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/download/v1.2.5/V1.2.5-Windows-x64.zip) | 15.1 MB | `77c05619...326290b1` | **务必右键「全部解压缩」**再双击 `精琢V1.0.exe`；若弹 SmartScreen 点「更多信息 → 仍要运行」 |
 
 - 完整校验与更新说明：[`v1.2.5 Release`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.2.5)（历史旧版 [`v1.1.0`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.1.0) / [`v1.0.0`](https://github.com/kinglee12138-design/jingzhuo-v1.0/releases/tag/v1.0.0) 仍保留归档）。
 - 如需 AI 解盘，打开后在右上角「API 设置」填写自己的 API Key 即可（仅限个人兴趣与非商业研究）。
